@@ -1,25 +1,36 @@
-# CryptoZombies DApp - CPSC 559 Midterm Project
+# CryptoZombies NFT Arena - CPSC 559 Final Project
 
-This is a web3 demo project for the CPSC 559 course at California State University Fullerton, starting from the CryptoZombies demo package. This project demonstrates blockchain development and web3 integration with standard HTML, JS, and CSS front end.
+This is a Web3 decentralized application (DApp) for the CPSC 559 course at California State University, Fullerton, expanding our midterm CryptoZombies project into an interactive blockchain trading and battle game. Built with Solidity, Truffle, Ganache, MetaMask, Web3.js, and an HTML/CSS/JavaScript frontend.
+
 <div align="center">
   <img width="856" height="829" alt="HTML Page with Zombie Walking" src="https://github.com/user-attachments/assets/35b616a2-27ea-48f1-acbc-d56b40b425a7" />
 </div>
 
-**GitHub Respository:** https://github.com/LiamDwane/559-blockchain-midterm
+**GitHub Repository:** https://github.com/LiamDwane/559-blockchain-midterm
 
 ## Team Members
-* **Name:** Liam Dwane | **CWID:** 888470812 | **Email:** lpdwane@csu.fullerton.edu
-* **Name:** Noemi Pantoja Morales | **CWID:** 888595816 | **Email:** noemi_900@csu.fullerton.edu
-* **Name:** Jasmine Rodriguez | **CWID:** 884544784 | **Email:** jasminerrodriguez@csu.fullerton.edu
-* **Name:** Ammar Mohiuddin | **CWID:** 882421753| **Email:** Mohiuddin2004@csu.fullerton.edu
+- **Name:** Liam Dwane | **CWID:** 888470812 | **Email:** lpdwane@csu.fullerton.edu
+- **Name:** Noemi Pantoja Morales | **CWID:** 888595816 | **Email:** noemi_900@csu.fullerton.edu
+- **Name:** Jasmine Rodriguez | **CWID:** 884544784 | **Email:** jasminerrodriguez@csu.fullerton.edu
+- **Name:** Ammar Mohiuddin | **CWID:** 882421753 | **Email:** Mohiuddin2004@csu.fullerton.edu
+
+---
 
 ## Improvements Made
-We made it much easier to deploy and run the app by completely automating how the blockchain connects to the frontend:
-* We updated our deployment script, so that every time we deploy our smart contracts, the new contract address and ABI are automatically saved directly into our frontend file.
-* We removed the hard-coded contract address. The website now automatically reads the correct address from our generated file.
-* We added `cryptozombies_abi.js` to our `.gitignore` file. Because everyone gets a different local address when they run Ganache on their own computers, this prevents us from accidentally overwriting each other's setups when saving to GitHub.
-* Animated a walk cycle for the zombie in 6 layers for different limbs. Colored the limbs using DNA modulus logic to sample from color palettes controlled by transformed cosine functions and rendered using an html canvas.
-* Added a clearer error message when the user tries to create another zombie
+
+### Final Project Additions (NFT Marketplace & Frontend Redesign)
+- **Marketplace Smart Contract (`contracts/zombiemarketplace.sol`):** Added a `ZombieMarketplace` contract inheriting from `ZombieOwnership` that supports listing zombies for sale (`listZombie`), canceling listings (`cancelListing`), purchasing zombies with test Ether (`buyZombie`), and querying active listings (`getActiveListings`).
+- **Automated Marketplace Seeding (`migrations/2_deploy_contracts.js`):** Updated the deployment script to deploy `ZombieMarketplace` last, auto-update `cryptozombies_abi.js`, and automatically seed 5 demo zombies (from Ganache accounts 1–5) at different levels and ETH prices upon migration.
+- **Tabbed Arena UI & Redesign (`index.html`, `style.css`):** Redesigned the site with a cohesive dark arena theme across three navigation tabs (**My Zombies**, **Marketplace**, and **Battle Arena**), a persistent wallet/ETH balance header, readable cooldown timers, and consistent collector-style zombie cards.
+- **Marketplace Trading & Sorting:** Added full Buy, Sell, and Cancel Listing workflows with a self-buy guard (preventing owners from buying their own listings), live animated 6-layer zombie sprites on marketplace cards, and sorting by price (Low to High / High to Low) and level.
+- **Custom Naming & Paid Renaming:** Replaced the default wallet-address zombie name with a custom starter name input, plus an on-chain paid rename feature (`paidChangeName`, `0.005 ETH`) directly on each owned zombie card.
+- **On-Chain 10-Preset Theme Switcher:** Added 10 selectable color themes stored on-chain (`setTheme`) with live previewing and dynamic theme-matched glows across cards and backgrounds. A user's first theme selection is free, and subsequent theme changes cost `0.005 ETH`.
+
+### Midterm Foundation
+- Automated contract deployment so the contract address and ABI are written directly into `cryptozombies_abi.js` on every migration, removing hard-coded addresses.
+- Added `cryptozombies_abi.js` to `.gitignore` to prevent local Ganache address conflicts across team members.
+- Animated a 6-layer zombie walk cycle rendered on HTML `<canvas>`, with limb colors generated from zombie DNA using modulus logic and transformed cosine color palettes.
+- Added clearer transaction status and error feedback when creating zombies.
 
 <div align="center">
   <img width="900" height="40" alt="Leg Palette" src="https://github.com/user-attachments/assets/63a0c427-c45b-4290-8ed6-8e7afb976250" />
@@ -45,32 +56,20 @@ We made it much easier to deploy and run the app by completely automating how th
   <p><sub><i>Zombie Head Palette</i></sub></p>
 </div>
 
-  
 ---
 
 ## Instructions for Setup and Running
-*Note: Our DApp setup is a bit different from the starter code because manual ABI copy-pasting is no required*
+*Note: Manual ABI copy-pasting is not required—running `truffle migrate --reset` automatically generates `cryptozombies_abi.js` and seeds 5 demo zombies into the marketplace.*
 
 ### Prerequisites
-* **Node.js & npm**
-* **Truffle** (to install: `npm install -g truffle`)
-* **Ganache** (Desktop UI app)
-* **MetaMask** (Browser extension)
-* **VS Code** with Live Server extension
+- **Node.js & npm**
+- **Truffle** (to install: `npm install -g truffle`)
+- **Ganache** (Desktop UI app)
+- **MetaMask** (Browser extension)
+- **VS Code** with Live Server extension
 
 ### 1. Local Blockchain Setup
-1. Open the Ganache desktop app and ensure the RPC Server is running on `HTTP://127.0.0.1:7545`
+1. Open the Ganache desktop app and ensure the RPC Server is running on `HTTP://127.0.0.1:7545`.
 2. Open a terminal in the root directory of this repository and deploy the smart contracts:
 ```bash
 truffle migrate --reset
-```
-
-### 2. MetaMask Configuration
-1. Open MetaMask and add a custom network. Ensure default network RPC URL matches Ganache: `HTTP://127.0.0.1:7545`, Chain ID: 5777, and currency symbol: ETH.
-2. Import a test account from Ganache using its private key.
-
-### 3. Running the Frontend
-1. Open `index.html` in VS Code
-2. Select open with live server
-3. Ensure MetaMask wallet is connected to the site to interact with the smart contracts. Each account is currently limited to one zombie. You can play by using the Create Zombie and Level Up buttons. When you click Create Zombie, the interface will display your zombie's stats: Name (which defaults to your wallet address), DNA, level, wins, losses, and ready time. After upgrading, simply click Show Zombie to refresh the screen and view your zombie's new level.
-
