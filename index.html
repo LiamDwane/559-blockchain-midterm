@@ -1,91 +1,571 @@
 <!DOCTYPE html>
 <html lang="en">
 
-
 <head>
   <meta charset="UTF-8">
-  <title>CryptoZombies front-end</title>
-<link rel="stylesheet" href="style.css">
-<link rel="icon" href="favicon.ico">
-  <script language="javascript" type="text/javascript"
-    src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.3.1/jquery.min.js"></script>
-  <script language="javascript" type="text/javascript" src="https://cdnjs.cloudflare.com/ajax/libs/web3/1.2.7-rc.0/web3.min.js"></script>
-  <script language="javascript" type="text/javascript" src="cryptozombies_abi.js"></script>
+  <title>CryptoZombies NFT Arena</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="favicon.ico">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.3.1/jquery.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/web3/1.2.7-rc.0/web3.min.js"></script>
+  <script src="cryptozombies_abi.js"></script>
 </head>
 
 <body>
-  <h1>CryptoZombies Demo Project</h1>
-  <div class="subtitle">Demo web3 project using the CryptoZombies demo package</div>
-  
-  <div id="txStatus"><i>System status messages appear here.</i></div>
-  <div id="zombies"></div>
+  <div class="app-container">
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="brand">
+        <h1>CryptoZombies NFT Arena</h1>
+        <div class="subtitle">Create, customize, trade, and battle zombie NFTs with test Ether</div>
+      </div>
+      <div class="header-right">
+        <button class="btn btn-outline" onclick="toggleThemeDrawer()">Theme</button>
+        <div class="wallet-pill">
+          <span id="walletDot" class="wallet-dot"></span>
+          <span id="walletInfo">Wallet: Not connected</span>
+        </div>
+      </div>
+    </header>
 
-  <button class="showZombieButton">Show Zombies</button>
-  <button class="createzombieButton">Create Zombie</button>
-  <button class="levelupButton">Level Up</button>
+    <!-- Collapsible 10-Preset Theme Drawer -->
+    <div id="themeDrawer" class="theme-drawer">
+      <div class="theme-drawer-header">
+        <span class="theme-drawer-title">Select Arena Theme (Preview live, then save on-chain)</span>
+        <button id="saveThemeBtn" class="btn btn-primary" onclick="saveSelectedTheme()">Save Theme (Free)</button>
+      </div>
+      <div id="themeSwatches" class="theme-swatches"></div>
+    </div>
+
+    <!-- Consistent Navigation Tabs -->
+    <nav class="tabs">
+      <button class="tab-btn active" onclick="showTab('my-zombies', this)">My Zombies</button>
+      <button class="tab-btn" onclick="showTab('marketplace', this)">Marketplace</button>
+      <button class="tab-btn" onclick="showTab('battle', this)">Battle Arena</button>
+    </nav>
+
+    <!-- Transaction Status Banner -->
+    <div id="txStatus">Connect MetaMask to your local Ganache network to begin.</div>
+
+    <!-- TAB 1: MY ZOMBIES -->
+    <section id="my-zombies" class="tab-content">
+      <div class="toolbar">
+        <div class="toolbar-group">
+          <input type="text" id="starterZombieName" maxlength="24" placeholder="Enter starter zombie name..." />
+          <button class="btn btn-primary createzombieButton">Create Starter Zombie</button>
+        </div>
+        <div class="toolbar-group">
+          <button class="btn btn-outline showZombieButton">Refresh My Zombies</button>
+        </div>
+      </div>
+      <div id="zombies" class="zombie-grid"></div>
+    </section>
+
+    <!-- TAB 2: MARKETPLACE -->
+    <section id="marketplace" class="tab-content" style="display: none;">
+      <div class="toolbar">
+        <div class="toolbar-group">
+          <label for="sortMarketplace">Sort listings:</label>
+          <select id="sortMarketplace" onchange="renderMarketplaceCards()">
+            <option value="price-asc">Price: Low to High</option>
+            <option value="price-desc">Price: High to Low</option>
+            <option value="level-desc">Level: High to Low</option>
+          </select>
+        </div>
+        <div class="toolbar-group">
+          <button class="btn btn-outline" onclick="loadMarketplace()">Refresh Listings</button>
+        </div>
+      </div>
+      <div id="marketplaceGrid" class="zombie-grid"></div>
+    </section>
+
+    <!-- TAB 3: BATTLE ARENA -->
+    <section id="battle" class="tab-content" style="display: none;">
+      <div class="toolbar">
+        <div class="toolbar-group">
+          <span style="font-weight: 600;">Zombie Combat Arena</span>
+        </div>
+        <div class="toolbar-group">
+          <button class="btn btn-outline" disabled>Find Opponent</button>
+        </div>
+      </div>
+      <div class="zombie-grid">
+        <div class="empty-panel">
+          <h3>Battle Arena Coming Soon</h3>
+          <p>Challenge other players' zombies to earn wins, climb levels, and boost your NFT's marketplace value.</p>
+        </div>
+      </div>
+    </section>
+  </div>
 
   <script>
-
     var cryptoZombies;
     var userAccount;
+    let cachedListings = [];
+    const RENAME_FEE_ETH = "0.005";
+
+    // =========================================================================
+    // 10-PRESET ON-CHAIN THEME SYSTEM
+    // =========================================================================
+    const THEME_CHANGE_FEE_ETH = "0.005";
+    const THEME_PRESETS = [
+      { id: 0, name: "Molten",  color: "#ff5e1a" },
+      { id: 1, name: "Toxic",   color: "#22c55e" },
+      { id: 2, name: "Cyber",   color: "#06b6d4" },
+      { id: 3, name: "Crimson", color: "#ef4444" },
+      { id: 4, name: "Violet",  color: "#8b5cf6" },
+      { id: 5, name: "Plasma",  color: "#ec4899" },
+      { id: 6, name: "Gold",    color: "#eab308" },
+      { id: 7, name: "Frost",   color: "#3b82f6" },
+      { id: 8, name: "Emerald", color: "#10b981" },
+      { id: 9, name: "Copper",  color: "#d97706" }
+    ];
+
+    let savedThemeId = 0;
+    let previewThemeId = 0;
+    let userHasChosenTheme = false;
+
+    function toggleThemeDrawer() {
+      const drawer = document.getElementById("themeDrawer");
+      drawer.classList.toggle("open");
+      if (!drawer.classList.contains("open")) {
+        applyTheme(savedThemeId);
+      }
+    }
+
+    function applyTheme(themeId) {
+      document.body.setAttribute("data-theme", String(themeId));
+      previewThemeId = Number(themeId);
+      renderThemeSwatches();
+      updateSaveThemeButton();
+    }
+
+    function renderThemeSwatches() {
+      const container = document.getElementById("themeSwatches");
+      if (!container) return;
+      container.innerHTML = THEME_PRESETS.map(t => `
+        <button class="swatch-btn ${t.id === previewThemeId ? "selected" : ""}" onclick="applyTheme(${t.id})">
+          <span class="swatch-dot" style="background: ${t.color};"></span>
+          <span>${t.name}</span>
+        </button>
+      `).join("");
+    }
+
+    function updateSaveThemeButton() {
+      const btn = document.getElementById("saveThemeBtn");
+      if (!btn) return;
+      if (userHasChosenTheme && previewThemeId === savedThemeId) {
+        btn.disabled = true;
+        btn.textContent = "Current Theme";
+      } else if (!userHasChosenTheme) {
+        btn.disabled = false;
+        btn.textContent = "Save Theme (Free)";
+      } else {
+        btn.disabled = false;
+        btn.textContent = `Change Theme (${THEME_CHANGE_FEE_ETH} ETH)`;
+      }
+    }
+
+    async function loadUserTheme() {
+      if (!cryptoZombies || !cryptoZombies.methods.userTheme) {
+        applyTheme(0);
+        return;
+      }
+      try {
+        userHasChosenTheme = await cryptoZombies.methods.hasChosenTheme(userAccount).call();
+        savedThemeId = Number(await cryptoZombies.methods.userTheme(userAccount).call());
+        applyTheme(savedThemeId);
+      } catch (err) {
+        console.error("Could not load theme:", err);
+        applyTheme(0);
+      }
+    }
+
+    async function saveSelectedTheme() {
+      if (!cryptoZombies || !cryptoZombies.methods.setTheme) {
+        $("#txStatus").text("Theme function not found in ABI. Run truffle migrate --reset.");
+        return;
+      }
+
+      const valueWei = userHasChosenTheme ? web3.utils.toWei(THEME_CHANGE_FEE_ETH, "ether") : "0";
+      const costText = userHasChosenTheme ? `${THEME_CHANGE_FEE_ETH} ETH` : "Free";
+      $("#txStatus").text(`Confirm theme update (${costText}) in MetaMask...`);
+
+      try {
+        await cryptoZombies.methods.setTheme(previewThemeId)
+          .send({ from: userAccount, value: valueWei });
+        savedThemeId = previewThemeId;
+        userHasChosenTheme = true;
+        updateSaveThemeButton();
+        await updateWalletDisplay();
+        document.getElementById("themeDrawer").classList.remove("open");
+        $("#txStatus").text(`Theme updated to ${THEME_PRESETS[savedThemeId].name}!`);
+      } catch (err) {
+        console.error(err);
+        $("#txStatus").text("Theme change failed: " + (err.message || err));
+      }
+    }
+
     const showZombieButton = document.querySelector('.showZombieButton');
     const createzombieButton = document.querySelector('.createzombieButton');
-    const levelupButton = document.querySelector('.levelupButton');
 
-    function startApp() {
-	
-      // Removed hard-coded cryptoZombiesAddress
-	  // Address and ABI are automatically loaded from cryptozombies_abi.js
+    // =========================================================================
+    // HELPERS
+    // =========================================================================
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function shortAddress(addr) {
+      return `${addr.slice(0, 6)}...${addr.slice(-4)}`;
+    }
+
+    function formatReadyTime(readyTimeSec) {
+      const nowSec = Math.floor(Date.now() / 1000);
+      const diff = Number(readyTimeSec) - nowSec;
+      if (diff <= 0) return "Ready";
+      const mins = Math.ceil(diff / 60);
+      return mins < 60 ? `${mins}m cooldown` : `${Math.ceil(mins / 60)}h cooldown`;
+    }
+
+    function toggleRenamePanel(zombieId) {
+      const panel = document.getElementById(`rename-panel-${zombieId}`);
+      if (panel) panel.classList.toggle("open");
+    }
+
+    // =========================================================================
+    // INITIALIZATION & NAVIGATION
+    // =========================================================================
+    async function startApp() {
       cryptoZombies = new web3.eth.Contract(cryptoZombiesABI, cryptoZombiesAddress);
 
+      await updateWalletDisplay();
+      await loadUserTheme(); // <-- NEW
+      $("#txStatus").text("Connected to Ganache. Manage your zombies or browse the Marketplace.");
+      getZombiesByOwner(userAccount).then(displayZombies);
+
       cryptoZombies.events.Transfer({ filter: { _to: userAccount } })
-        .on("data", function (event) {
-          let data = event.returnValues;
+        .on("data", function () {
           getZombiesByOwner(userAccount).then(displayZombies);
+          updateWalletDisplay();
         }).on("error", console.error);
     }
 
-    function displayZombies(ids) {
-      $("#zombies").empty();
-      if (ids.length === 0) {
-        $("#zombies").html("<p style='color: var(--text-muted);'>No zombies found for this account.</p>");
-        return;
-      }
-      for (id of ids) {
-        getZombieDetails(id)
-          .then(function (zombie) {
-            let backLegColor = getPartColor(zombie.dna, 0, legBackCoefficients);
-            let backArmColor = getPartColor(zombie.dna, 2, armCoefficients);
-            let torsoColor = getPartColor(zombie.dna, 4, torsoCoefficients);
-            let frontLegColor = getPartColor(zombie.dna, 6, legBackCoefficients);
-            let frontArmColor = getPartColor(zombie.dna, 8, armCoefficients);
-            let headColor = getPartColor(zombie.dna, 10, headCoefficients);
+    async function updateWalletDisplay() {
+      if (!userAccount || !window.web3) return;
+      const balanceWei = await web3.eth.getBalance(userAccount);
+      const balanceEth = Number(web3.utils.fromWei(balanceWei, "ether")).toFixed(4);
+      $("#walletInfo").text(`${shortAddress(userAccount)}  •  ${balanceEth} ETH`);
+      $("#walletDot").addClass("connected");
+    }
 
-           $("#zombies").append(`<div class="zombie">
-              <ul>
-                <li><strong>Name:</strong> ${zombie.name}</li>
-                <li><strong>DNA:</strong> ${zombie.dna}</li>
-                <li><strong>Level:</strong> ${zombie.level}</li>
-                <li><strong>Wins:</strong> ${zombie.winCount}</li>
-                <li><strong>Losses:</strong> ${zombie.lossCount}</li>
-                <li><strong>Ready Time:</strong> ${zombie.readyTime}</li>
-              </ul>
-              <div class="zombie-sprite-container">
-                <canvas id="zombie-canvas-${id}" width="64" height="64"></canvas>
-              </div>
-            </div>`);
-            drawZombieCanvas(id, {
-              backLeg: backLegColor,
-              backArm: backArmColor,
-              torso: torsoColor,
-              frontLeg: frontLegColor,
-              frontArm: frontArmColor,
-              head: headColor
-            });
-          });
+    function showTab(tabId, btnEl) {
+      document.querySelectorAll(".tab-content").forEach(el => el.style.display = "none");
+      document.querySelectorAll(".tab-btn").forEach(btn => btn.classList.remove("active"));
+      document.getElementById(tabId).style.display = "block";
+      if (btnEl) btnEl.classList.add("active");
+
+      if (tabId === "my-zombies" && userAccount) {
+        getZombiesByOwner(userAccount).then(displayZombies);
+      } else if (tabId === "marketplace") {
+        loadMarketplace();
       }
     }
 
+    // =========================================================================
+    // TAB 1: MY ZOMBIES (LEVEL UP, PAID RENAME, LIST / CANCEL)
+    // =========================================================================
+    async function displayZombies(ids) {
+      $("#zombies").empty();
+      if (!ids || ids.length === 0) {
+        $("#zombies").html(`
+          <div class="empty-panel">
+            <h3>No Zombies Yet</h3>
+            <p>Enter a name above to create your starter zombie, or buy one in the Marketplace.</p>
+          </div>
+        `);
+        return;
+      }
+
+      for (const id of ids) {
+        const zombie = await getZombieDetails(id);
+
+        let listing = { active: false, price: "0" };
+        try {
+          if (cryptoZombies.methods.listings) {
+            listing = await cryptoZombies.methods.listings(id).call();
+          }
+        } catch (e) {}
+
+        const priceEth = listing.active ? web3.utils.fromWei(listing.price, "ether") : "";
+        const canvasId = `my-zombie-canvas-${id}`;
+        const safeName = escapeHtml(zombie.name);
+        const shortDna = `${String(zombie.dna).slice(0, 8)}...`;
+
+        const saleBadge = listing.active
+          ? `<span class="badge badge-sale">Listed: ${priceEth} ETH</span>`
+          : "";
+
+        const sellControls = listing.active
+          ? `<button class="btn btn-danger" onclick="cancelListing(${id})">Cancel Listing (${priceEth} ETH)</button>`
+          : `
+            <div class="inline-form">
+              <input type="number" id="price-${id}" step="0.01" min="0.001" placeholder="Price (ETH)" />
+              <button class="btn btn-primary" onclick="listZombieForSale(${id})">List for Sale</button>
+            </div>
+          `;
+
+        $("#zombies").append(`
+          <div class="zombie-card">
+            <div class="sprite-stage">
+              <span class="badge badge-level">LVL ${zombie.level}</span>
+              ${saleBadge}
+              <canvas id="${canvasId}" width="64" height="64"></canvas>
+            </div>
+            <div class="card-body">
+              <div class="zombie-title-row">
+                <span class="zombie-name">${safeName}</span>
+                <span class="zombie-id">#${id}</span>
+              </div>
+
+              <div class="stats-grid">
+                <div class="stat-box">
+                  <span class="stat-label">Record (W / L)</span>
+                  <span class="stat-value">${zombie.winCount} / ${zombie.lossCount}</span>
+                </div>
+                <div class="stat-box">
+                  <span class="stat-label">Status</span>
+                  <span class="stat-value">${formatReadyTime(zombie.readyTime)}</span>
+                </div>
+                <div class="stat-box" style="grid-column: span 2;" title="${zombie.dna}">
+                  <span class="stat-label">DNA</span>
+                  <span class="stat-value">${shortDna}</span>
+                </div>
+              </div>
+
+              <div class="card-actions">
+                <div class="action-row">
+                  <button class="btn btn-secondary" onclick="levelUp(${id})">Level Up (0.001 ETH)</button>
+                  <button class="btn btn-outline" onclick="toggleRenamePanel(${id})">Rename</button>
+                </div>
+
+                <div id="rename-panel-${id}" class="rename-panel">
+                  <span class="rename-hint">Changing a zombie's name costs ${RENAME_FEE_ETH} ETH.</span>
+                  <div class="inline-form">
+                    <input type="text" id="rename-input-${id}" maxlength="24" placeholder="New name..." />
+                    <button class="btn btn-secondary" onclick="renameZombie(${id})">Pay ${RENAME_FEE_ETH} ETH</button>
+                  </div>
+                </div>
+
+                ${sellControls}
+              </div>
+            </div>
+          </div>
+        `);
+
+        drawZombieCanvas(canvasId, getZombieColors(zombie.dna));
+      }
+    }
+
+    // =========================================================================
+    // PAID RENAME
+    // =========================================================================
+    async function renameZombie(zombieId) {
+      const input = document.getElementById(`rename-input-${zombieId}`);
+      const newName = input ? input.value.trim() : "";
+
+      if (!newName) {
+        $("#txStatus").text("Please enter a new name before confirming.");
+        return;
+      }
+
+      if (!cryptoZombies.methods.paidChangeName) {
+        $("#txStatus").text("paidChangeName not found in ABI. Run truffle migrate --reset first.");
+        return;
+      }
+
+      $("#txStatus").text(`Confirm renaming Zombie #${zombieId} to "${newName}" (${RENAME_FEE_ETH} ETH) in MetaMask...`);
+
+      try {
+        await cryptoZombies.methods.paidChangeName(zombieId, newName)
+          .send({ from: userAccount, value: web3.utils.toWei(RENAME_FEE_ETH, "ether") });
+        $("#txStatus").text(`Zombie #${zombieId} renamed to "${newName}"!`);
+        await updateWalletDisplay();
+        getZombiesByOwner(userAccount).then(displayZombies);
+      } catch (err) {
+        console.error(err);
+        $("#txStatus").text("Rename failed: " + (err.message || err));
+      }
+    }
+
+    // =========================================================================
+    // TAB 2: MARKETPLACE (LIST, CANCEL, LOAD, BUY)
+    // =========================================================================
+    async function listZombieForSale(zombieId) {
+      const priceInput = document.getElementById(`price-${zombieId}`);
+      const priceEth = priceInput ? priceInput.value : "";
+      if (!priceEth || Number(priceEth) <= 0) {
+        $("#txStatus").text("Please enter a valid ETH price greater than 0.");
+        return;
+      }
+
+      const priceWei = web3.utils.toWei(priceEth, "ether");
+      $("#txStatus").text("Confirm listing in MetaMask...");
+
+      try {
+        await cryptoZombies.methods.listZombie(zombieId, priceWei)
+          .send({ from: userAccount });
+        $("#txStatus").text(`Zombie #${zombieId} listed for ${priceEth} ETH!`);
+        getZombiesByOwner(userAccount).then(displayZombies);
+      } catch (err) {
+        console.error(err);
+        $("#txStatus").text("Listing failed: " + (err.message || err));
+      }
+    }
+
+    async function cancelListing(zombieId) {
+      $("#txStatus").text("Confirm cancellation in MetaMask...");
+      try {
+        await cryptoZombies.methods.cancelListing(zombieId)
+          .send({ from: userAccount });
+        $("#txStatus").text(`Listing for Zombie #${zombieId} cancelled.`);
+        getZombiesByOwner(userAccount).then(displayZombies);
+      } catch (err) {
+        console.error(err);
+        $("#txStatus").text("Cancel failed: " + (err.message || err));
+      }
+    }
+
+    async function loadMarketplace() {
+      const grid = $("#marketplaceGrid");
+      grid.html(`<div class="empty-panel"><p>Loading marketplace listings...</p></div>`);
+
+      if (!cryptoZombies || !cryptoZombies.methods.getActiveListings) {
+        grid.html(`<div class="empty-panel"><h3>Contract Not Synced</h3><p>Run <code>truffle migrate --reset</code> to deploy the marketplace contract.</p></div>`);
+        return;
+      }
+
+      try {
+        const listedIds = await cryptoZombies.methods.getActiveListings().call();
+        cachedListings = [];
+
+        for (const id of listedIds) {
+          const zombie = await getZombieDetails(id);
+          const listing = await cryptoZombies.methods.listings(id).call();
+          if (listing.active) {
+            cachedListings.push({
+              id,
+              zombie,
+              seller: listing.seller,
+              priceWei: listing.price,
+              priceEth: Number(web3.utils.fromWei(listing.price, "ether"))
+            });
+          }
+        }
+
+        renderMarketplaceCards();
+      } catch (err) {
+        console.error("Failed to load marketplace:", err);
+        grid.html(`<div class="empty-panel"><p>Could not load listings. Check Ganache and the browser console.</p></div>`);
+      }
+    }
+
+    function renderMarketplaceCards() {
+      const grid = $("#marketplaceGrid");
+      grid.empty();
+
+      if (cachedListings.length === 0) {
+        grid.html(`
+          <div class="empty-panel">
+            <h3>Marketplace Is Empty</h3>
+            <p>No zombies are currently listed for sale.</p>
+          </div>
+        `);
+        return;
+      }
+
+      const sortMode = $("#sortMarketplace").val();
+      const sorted = [...cachedListings].sort((a, b) => {
+        if (sortMode === "price-asc") return a.priceEth - b.priceEth;
+        if (sortMode === "price-desc") return b.priceEth - a.priceEth;
+        if (sortMode === "level-desc") return Number(b.zombie.level) - Number(a.zombie.level);
+        return 0;
+      });
+
+      for (const item of sorted) {
+        const isOwner = item.seller.toLowerCase() === userAccount.toLowerCase();
+        const canvasId = `market-zombie-canvas-${item.id}`;
+        const safeName = escapeHtml(item.zombie.name);
+        const shortDna = `${String(item.zombie.dna).slice(0, 8)}...`;
+
+        grid.append(`
+          <div class="zombie-card">
+            <div class="sprite-stage">
+              <span class="badge badge-level">LVL ${item.zombie.level}</span>
+              <span class="badge badge-sale">${item.priceEth} ETH</span>
+              <canvas id="${canvasId}" width="64" height="64"></canvas>
+            </div>
+            <div class="card-body">
+              <div class="zombie-title-row">
+                <span class="zombie-name">${safeName}</span>
+                <span class="zombie-id">#${item.id}</span>
+              </div>
+
+              <div class="stats-grid">
+                <div class="stat-box">
+                  <span class="stat-label">Record (W / L)</span>
+                  <span class="stat-value">${item.zombie.winCount} / ${item.zombie.lossCount}</span>
+                </div>
+                <div class="stat-box">
+                  <span class="stat-label">Seller</span>
+                  <span class="stat-value">${shortAddress(item.seller)}</span>
+                </div>
+                <div class="stat-box" style="grid-column: span 2;" title="${item.zombie.dna}">
+                  <span class="stat-label">DNA</span>
+                  <span class="stat-value">${shortDna}</span>
+                </div>
+              </div>
+
+              <div class="price-banner">
+                <span>Price</span>
+                <strong>${item.priceEth} ETH</strong>
+              </div>
+
+              <div class="card-actions">
+                <button class="btn ${isOwner ? "btn-outline" : "btn-primary"}" ${isOwner ? "disabled" : ""} onclick="buyZombie(${item.id}, '${item.priceWei}')">
+                  ${isOwner ? "Your Listing" : `Buy Now for ${item.priceEth} ETH`}
+                </button>
+              </div>
+            </div>
+          </div>
+        `);
+
+        drawZombieCanvas(canvasId, getZombieColors(item.zombie.dna));
+      }
+    }
+
+    async function buyZombie(zombieId, priceWei) {
+      $("#txStatus").text("Confirm purchase in MetaMask...");
+      try {
+        await cryptoZombies.methods.buyZombie(zombieId)
+          .send({ from: userAccount, value: priceWei });
+        $("#txStatus").text(`Purchase complete! Zombie #${zombieId} is now in My Zombies.`);
+        await updateWalletDisplay();
+        loadMarketplace();
+      } catch (err) {
+        console.error(err);
+        $("#txStatus").text("Purchase failed: " + (err.message || err));
+      }
+    }
+
+    // =========================================================================
+    // SPRITE & ANIMATION ENGINE
+    // =========================================================================
     function cosineGradient(t, a, b, c, d) {
       let r = a[0] + b[0] * Math.cos(6.28318 * (c[0] * t + d[0]));
       let g = a[1] + b[1] * Math.cos(6.28318 * (c[1] * t + d[1]));
@@ -98,33 +578,10 @@
       return `rgb(${redInt}, ${greenInt}, ${blueInt})`;
     }
 
-    let legBackCoefficients = [
-      [0.4, 0.5, 0.3],
-      [0.4, 0.2, 0.15],
-      [1, 1, 1],
-      [0.0, 0.3, 0.5],
-    ];
-
-    let torsoCoefficients = [
-      [0.2, 0.3, 0.2],
-      [0.25, 0.25, 0.15],
-      [1, 1.5, .7],
-      [0.35, 0.5, 0.8],
-    ];
-
-    let armCoefficients = [
-      [0.4, 0.5, 0.4],
-      [0.3, 0.3, 0.2],
-      [1.3, 1.2, .6],
-      [0.0, 0.33, 0.67],
-    ];
-
-    let headCoefficients = [
-      [0.4, 0.4, 0.3],
-      [0.4, 0.6, 0.5],
-      [2, 1.4, 1.5],
-      [0.65, 0.55, 0.45],
-    ];
+    let legBackCoefficients = [[0.4, 0.5, 0.3], [0.4, 0.2, 0.15], [1, 1, 1], [0.0, 0.3, 0.5]];
+    let torsoCoefficients   = [[0.2, 0.3, 0.2], [0.25, 0.25, 0.15], [1, 1.5, .7], [0.35, 0.5, 0.8]];
+    let armCoefficients     = [[0.4, 0.5, 0.4], [0.3, 0.3, 0.2], [1.3, 1.2, .6], [0.0, 0.33, 0.67]];
+    let headCoefficients    = [[0.4, 0.4, 0.3], [0.4, 0.6, 0.5], [2, 1.4, 1.5], [0.65, 0.55, 0.45]];
 
     function getPartColor(dna, digitOffset, partCoefficients) {
       const divisor = 10n ** BigInt(digitOffset);
@@ -132,13 +589,24 @@
       return cosineGradient(numericDna / 100, ...partCoefficients);
     }
 
+    function getZombieColors(dna) {
+      return {
+        backLeg:  getPartColor(dna, 0, legBackCoefficients),
+        backArm:  getPartColor(dna, 2, armCoefficients),
+        torso:    getPartColor(dna, 4, torsoCoefficients),
+        frontLeg: getPartColor(dna, 6, legBackCoefficients),
+        frontArm: getPartColor(dna, 8, armCoefficients),
+        head:     getPartColor(dna, 10, headCoefficients)
+      };
+    }
+
     const spriteSources = {
-      legBack: 'assets/559_Zombie_BW_Back_Leg.png',
-      armBack: 'assets/559_Zombie_BW_Back_Arm.png',
-      torso: 'assets/559_Zombie_BW_Torso.png',
+      legBack:  'assets/559_Zombie_BW_Back_Leg.png',
+      armBack:  'assets/559_Zombie_BW_Back_Arm.png',
+      torso:    'assets/559_Zombie_BW_Torso.png',
       legFront: 'assets/559_Zombie_BW_Front_Leg.png',
       armFront: 'assets/559_Zombie_BW_Front_Arm.png',
-      head: 'assets/559_Zombie_BW_Head.png'
+      head:     'assets/559_Zombie_BW_Head.png'
     };
 
     const loadedSprites = {};
@@ -148,14 +616,12 @@
     for (let key in spriteSources) {
       let img = new Image();
       img.src = spriteSources[key];
-      img.onload = () => {
-        imagesLoaded++;
-      };
+      img.onload = () => { imagesLoaded++; };
       loadedSprites[key] = img;
     }
-      
-    function drawZombieCanvas(zombieId, colors) {
-      const canvas = document.getElementById(`zombie-canvas-${zombieId}`);
+
+    function drawZombieCanvas(canvasId, colors) {
+      const canvas = document.getElementById(canvasId);
       if (!canvas) return;
       const ctx = canvas.getContext('2d');
       ctx.imageSmoothingEnabled = false;
@@ -189,7 +655,6 @@
         for (const layer of layers) {
           tempCtx.globalCompositeOperation = 'source-over';
           tempCtx.clearRect(0, 0, frameWidth, frameHeight);
-
           tempCtx.drawImage(layer.img, sx, 0, frameWidth, frameHeight, 0, 0, frameWidth, frameHeight);
 
           tempCtx.globalCompositeOperation = 'multiply';
@@ -210,9 +675,11 @@
       }
 
       requestAnimationFrame(animate);
-    }    
+    }
 
-    // Friendly status updates for creating a zombie.
+    // =========================================================================
+    // EXISTING ZOMBIE ACTIONS
+    // =========================================================================
     let zombieCreationPending = false;
 
     async function createRandomZombie(name) {
@@ -222,18 +689,24 @@
         return;
       }
 
+      const trimmedName = (name || "").trim();
+      if (!trimmedName) {
+        $("#txStatus").text("Please enter a name for your starter zombie first.");
+        return;
+      }
+
       zombieCreationPending = true;
       createzombieButton.disabled = true;
       try {
         $("#txStatus").text("Checking whether your account already has a zombie...");
         const ownedIds = await getZombiesByOwner(userAccount);
         if (ownedIds.length > 0) {
-          $("#txStatus").text("You already own a zombie! Each wallet can create only one starter zombie. Use Show Zombies to view yours.");
+          $("#txStatus").text("You already own a zombie! Each wallet can create only one starter zombie.");
           return;
         }
 
-        $("#txStatus").text("Please confirm zombie creation in MetaMask...");
-        const receipt = await cryptoZombies.methods.createRandomZombie(name)
+        $("#txStatus").text(`Confirm creating "${trimmedName}" in MetaMask...`);
+        const receipt = await cryptoZombies.methods.createRandomZombie(trimmedName)
           .send({ from: userAccount })
           .on("transactionHash", function () {
             $("#txStatus").text("Transaction submitted! Waiting for Ganache confirmation...");
@@ -242,18 +715,19 @@
         if (receipt.status === false || receipt.status === '0x0') {
           throw new Error("Transaction reverted");
         }
-        $("#txStatus").text("Zombie created successfully! Your zombie is displayed below.");
+
+        $("#starterZombieName").val("");
+        $("#txStatus").text(`Zombie "${trimmedName}" created successfully!`);
         const ids = await getZombiesByOwner(userAccount);
         displayZombies(ids);
+        updateWalletDisplay();
       } catch (error) {
         console.error("Zombie creation failed:", error);
         const message = String(error && error.message || error);
         if (error && error.code === 4001 || /user denied|user rejected|rejected the request/i.test(message)) {
-          $("#txStatus").text("Transaction cancelled in MetaMask. No zombie was created.");
-        } else if (/revert|already known|execution reverted/i.test(message)) {
-          $("#txStatus").text("Zombie creation was rejected. If you already own a zombie, click Show Zombies; otherwise check Ganache and try again.");
+          $("#txStatus").text("Transaction cancelled in MetaMask.");
         } else {
-          $("#txStatus").text("Could not create zombie. Check MetaMask, Ganache, and the browser console for details.");
+          $("#txStatus").text("Could not create zombie. Check MetaMask, Ganache, and the browser console.");
         }
       } finally {
         zombieCreationPending = false;
@@ -261,113 +735,63 @@
       }
     }
 
-    function feedOnKitty(zombieId, kittyId) {
-      $("#txStatus").text("Eating a kitty. This may take a while...");
-      return cryptoZombies.methods.feedOnKitty(zombieId, kittyId)
-        .send({ from: userAccount })
-        .on("receipt", function (receipt) {
-          $("#txStatus").text("Ate a kitty and spawned a new Zombie!");
-          getZombiesByOwner(userAccount).then(displayZombies);
-        })
-        .on("error", function (error) {
-          $("#txStatus").text(error);
-        });
-    }
-
     function levelUp(zombieId) {
-      $("#txStatus").text("Leveling up your zombie...");
+      $("#txStatus").text(`Leveling up Zombie #${zombieId}...`);
       return cryptoZombies.methods.levelUp(zombieId)
         .send({ from: userAccount, value: web3.utils.toWei("0.001", "ether") })
-        .on("receipt", function (receipt) {
-          $("#txStatus").text("Power overwhelming! Zombie successfully leveled up");
+        .on("receipt", function () {
+          $("#txStatus").text("Power overwhelming! Zombie successfully leveled up.");
+          getZombiesByOwner(userAccount).then(displayZombies);
+          updateWalletDisplay();
         })
         .on("error", function (error) {
-          $("#txStatus").text(error);
+          $("#txStatus").text(error.message || error);
         });
     }
 
     function getZombieDetails(id) {
-      return cryptoZombies.methods.zombies(id).call()
-    }
-
-    function zombieToOwner(id) {
-      return cryptoZombies.methods.zombieToOwner(id).call()
+      return cryptoZombies.methods.zombies(id).call();
     }
 
     function getZombiesByOwner(owner) {
-      return cryptoZombies.methods.getZombiesByOwner(owner).call()
+      return cryptoZombies.methods.getZombiesByOwner(owner).call();
     }
 
+    // =========================================================================
+    // METAMASK CONNECTION & EVENTS
+    // =========================================================================
     window.addEventListener('load', async () => {
-    // Modern dapp browsers...
-    if (window.ethereum) {
+      if (window.ethereum) {
         window.web3 = new Web3(ethereum);
         try {
-            // Request account access if needed
-            const accounts = await ethereum.enable();
-            // Acccounts now exposed
-            userAccount = accounts[0];
-            startApp()
+          const accounts = await ethereum.enable();
+          userAccount = accounts[0];
+          startApp();
         } catch (error) {
-            // User denied account access...
+          $("#txStatus").text("MetaMask connection was denied.");
         }
-    }
-    // Legacy dapp browsers...
-    else if (window.web3) {
+      } else if (window.web3) {
         window.web3 = new Web3(web3.currentProvider);
-        // Acccounts always exposed
         userAccount = web3.eth.accounts[0];
-        startApp()
+        startApp();
+      } else {
+        $("#txStatus").text("Non-Ethereum browser detected. Please install MetaMask.");
+      }
+    });
+
+    if (window.ethereum) {
+      ethereum.on('accountsChanged', () => window.location.reload());
+      ethereum.on('chainChanged', () => window.location.reload());
     }
-    // Non-dapp browsers...
-    else {
-        console.log('Non-Ethereum browser detected. You should consider trying MetaMask!');
-    }
-   });
- 
-   //the following code from Lesson 6, chapter 2 is obsolete
-   //metamask no longer inject web3 since early 2021
-   //window.addEventListener('load', function () {
 
-  //    if (typeof web3 !== 'undefined') {
-   //     web3js = new Web3(web3.currentProvider);
-   //   } else {
-
-    //  }
-
-
-    //  startApp()
-
-  //  }) 
-
-   ethereum.on('accountsChanged', (accounts) => {
-       window.location.reload();
-   });
-
-   ethereum.on('chainChanged', (chainId) => {
-       window.location.reload(); 
-   });  
-
- 
     createzombieButton.addEventListener('click', () => {
-      createRandomZombie(userAccount);
-
+      const chosenName = document.getElementById('starterZombieName').value;
+      createRandomZombie(chosenName);
     });
 
     showZombieButton.addEventListener('click', () => {
-      getZombiesByOwner(userAccount)
-            .then(displayZombies);
-
+      getZombiesByOwner(userAccount).then(displayZombies);
     });
-
-    levelupButton.addEventListener('click', () => {
-      getZombiesByOwner(userAccount)
-            .then(levelUp);
-
-    });
-
-
-
   </script>
 </body>
 
