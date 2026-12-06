@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CryptoZombies - Wallet & Contract Diagnostics</title>
+  <style>
+    body { font: 16px/1.5 Arial, sans-serif; max-width: 780px; padding: 24px; margin: 0 auto; color: #222; }
+    h1 { font-size: 24px; } h2 { font-size: 18px; margin-top: 30px; }
+    dt { font-weight: bold; margin-top: 12px; } dd { margin-left: 0; word-wrap: break-word; }
+    button { font: inherit; padding: 9px 15px; cursor: pointer; }
+    button:disabled { opacity: 0.6; cursor: default; }
+    pre { background: #f4f4f4; padding: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <h1>CryptoZombies Wallet &amp; Contract Diagnostics</h1>
+  <p>Read-only verification page for CPSC 559 final project. Open using Live Server, with Ganache, Truffle deployment, and MetaMask ready.</p>
+  <button id="checkBtn" type="button">Connect MetaMask &amp; Run Checks</button>
+  <dl>
+    <dt>Wallet</dt><dd id="account">Not connected</dd>
+    <dt>Chain ID</dt><dd id="chain">Not checked</dd>
+    <dt>Zombie contract address</dt><dd id="contract">Not checked</dd>
+    <dt>Contract deployed?</dt><dd id="deployed">Not checked</dd>
+    <dt>Owned zombie IDs</dt><dd id="owned">Not checked</dd>
+  </dl>
+  <h2>Check output</h2>
+  <pre id="status" role="status" aria-live="polite">Click the button to begin.</pre>
+
+  <!-- Match the team's working frontend library paths. -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/web3/1.2.7-rc.0/web3.min.js"></script>
+  <script src="cryptozombies_abi.js"></script>
+  <script src="wallet-bridge.js"></script>
+  <script>
+    (function () {
+      var button = document.getElementById('checkBtn');
+      var status = document.getElementById('status');
+      function out(id, text) { document.getElementById(id).textContent = String(text); }
+      button.addEventListener('click', async function () {
+        button.disabled = true;
+        try {
+          if (!window.ethereum || typeof Web3 === 'undefined') throw Error('Install/unlock MetaMask and load Web3.js');
+          if (typeof cryptoZombiesABI === 'undefined' || typeof cryptoZombiesAddress === 'undefined') {
+            throw Error('cryptozombies_abi.js is missing. Deploy with truffle migrate --reset first.');
+          }
+          var web3 = new Web3(window.ethereum);
+          var wallet = new CryptoZombiesWalletBridge({
+            provider: window.ethereum, web3: web3,
+            onStatus: function (event) { status.textContent = event.message; }
+          });
+          var account = await wallet.connect();
+          out('account', account); out('chain', wallet.chainId);
+          var contract = new web3.eth.Contract(cryptoZombiesABI, cryptoZombiesAddress);
+          out('contract', cryptoZombiesAddress);
+          await wallet.checkContract(contract);
+          out('deployed', 'YES - blockchain code found at this address');
+          if (typeof contract.methods.getZombiesByOwner === 'function') {
+            var ids = await wallet.read(contract, 'getZombiesByOwner', [account]);
+            out('owned', ids.length ? ids.join(', ') : '(none)');
+          } else { out('owned', 'Method not present in this ABI'); }
+          status.textContent = 'Checks passed. No transactions were sent.';
+        } catch (err) {
+          console.error(err);
+          out('deployed', 'Not verified');
+          status.textContent = 'Check failed: ' + String(err.message || err);
+        } finally { button.disabled = false; }
+      });
+    })();
+  </script>
+</body>
+</html>
