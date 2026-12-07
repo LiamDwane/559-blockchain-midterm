@@ -775,7 +775,7 @@
       contract: ctrl.marketplace,
       methodName: "mintStarterSquad",
       args: [],
-      label: "Mint Starter Squad (Free)",
+      label: "Mint Starter Squad (Gas Only)",
       button: btn
     });
     if (receipt) {
@@ -2366,7 +2366,7 @@
           '</div>' +
           '<div class="battle-onboarding-actions">' +
             (freeRem > 0
-              ? '<button class="btn btn-primary" data-action="mint-starter-squad">Mint Starter Squad (Free, 1 Tx)</button>'
+              ? '<button class="btn btn-primary" data-action="mint-starter-squad">Mint Starter Squad (Gas Only, 1 Tx)</button>'
               : '') +
             '<button class="btn btn-outline" data-action="goto-marketplace">Browse Marketplace</button>' +
           '</div>' +

@@ -525,3 +525,32 @@ test("BattleUI 5-state lifecycle (RECOVERY -> LOBBY -> DEPLOY -> COMBAT -> SUMMA
     global.localStorage = prevLS;
   }
 });
+
+test("Info tab structure, 4 left-rail sub-tabs, live BattleEngine codex hooks, and wording conventions", () => {
+  const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
+  const css = fs.readFileSync(path.join(ROOT, "style.css"), "utf8");
+
+  assert.match(html, /data-tab="info"[^>]*>Info<\/button>/);
+  const infoStart = html.indexOf('<section id="info"');
+  const infoEnd = html.indexOf("</section>", infoStart);
+  assert.ok(infoStart > 0 && infoEnd > infoStart, "Expected #info section in index.html");
+  const infoHtml = html.slice(infoStart, infoEnd);
+
+  for (const subTab of ["overview", "rules", "classes", "traits"]) {
+    assert.match(infoHtml, new RegExp(`data-info-tab="${subTab}"`));
+    assert.match(infoHtml, new RegExp(`id="info-panel-${subTab}"`));
+  }
+
+  assert.match(infoHtml, /id="infoClassCards"/);
+  assert.match(infoHtml, /id="infoSkillCodex"/);
+  assert.match(infoHtml, /id="infoTraitGrid"/);
+  assert.match(infoHtml, /Blue/);
+  assert.match(infoHtml, /Red/);
+  assert.ok(!/\b(cyan|crimson|non-sticky|lethal push|no healing|zero healing)\b/i.test(infoHtml),
+    "Info tab copy must use simplified Blue/Red and agreed wording");
+
+  assert.match(html, /function showInfoSubTab\(/);
+  assert.match(html, /function filterInfoSkills\(/);
+  assert.match(html, /function renderInfoCodex\(/);
+  assert.match(css, /\.info-layout\s*\{[\s\S]*?grid-template-columns:\s*230px\s+1fr/);
+});

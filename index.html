@@ -49,6 +49,7 @@
       <button class="tab-btn active" data-tab="my-zombies" onclick="showTab('my-zombies', this)">My Zombies</button>
       <button class="tab-btn" data-tab="marketplace" onclick="showTab('marketplace', this)">Marketplace</button>
       <button class="tab-btn" data-tab="battle" onclick="showTab('battle', this)">Battle Arena</button>
+      <button class="tab-btn" data-tab="info" onclick="showTab('info', this)">Info</button>
     </nav>
 
     <!-- Transaction Status Banner -->
@@ -58,10 +59,10 @@
     <section id="my-zombies" class="tab-content">
       <div class="toolbar">
         <div class="toolbar-group">
-          <span id="freeMintsPill" class="mint-counter-pill" title="Every wallet receives 5 free starter mints; extra mints cost 0.01 ETH">Free Mints: 5 / 5</span>
+          <span id="freeMintsPill" class="mint-counter-pill" title="Every wallet receives 5 free starter mints (gas only); extra mints cost 0.01 ETH + gas">Free Mints: 5 / 5</span>
           <input type="text" id="starterZombieName" maxlength="24" placeholder="Enter zombie name..." />
-          <button class="btn btn-primary createzombieButton">Create Free Zombie</button>
-          <button id="mintStarterSquadBtn" class="btn btn-secondary" onclick="mintStarterSquad()">Mint Starter Squad (Free)</button>
+          <button class="btn btn-primary createzombieButton">Create Free Zombie (Gas Only)</button>
+          <button id="mintStarterSquadBtn" class="btn btn-secondary" onclick="mintStarterSquad()">Mint Starter Squad (Gas Only)</button>
         </div>
         <div class="toolbar-group">
           <button class="btn btn-outline showZombieButton">Refresh My Zombies</button>
@@ -98,6 +99,316 @@
     <!-- TAB 3: BATTLE ARENA -->
     <section id="battle" class="tab-content" style="display: none;">
       <div id="battleArenaRoot"></div>
+    </section>
+
+    <!-- TAB 4: INFO / HOW TO PLAY -->
+    <section id="info" class="tab-content" style="display: none;">
+      <div class="info-layout">
+        <aside class="info-sidebar" aria-label="Game Guide Sections">
+          <div class="info-sidebar-title">Game Guide</div>
+          <nav class="info-subtabs">
+            <button class="info-subtab-btn active" data-info-tab="overview" onclick="showInfoSubTab('overview', this)">Overview &amp; Goal</button>
+            <button class="info-subtab-btn" data-info-tab="rules" onclick="showInfoSubTab('rules', this)">Battlefield &amp; Rules</button>
+            <button class="info-subtab-btn" data-info-tab="classes" onclick="showInfoSubTab('classes', this)">Classes &amp; Skills</button>
+            <button class="info-subtab-btn" data-info-tab="traits" onclick="showInfoSubTab('traits', this)">Traits &amp; Mechanics</button>
+          </nav>
+        </aside>
+
+        <div class="info-main">
+          <!-- SUB-TAB 1: OVERVIEW & GOAL -->
+          <div id="info-panel-overview" class="info-panel active">
+            <div class="info-hero">
+              <h2>Welcome to CryptoZombies NFT Arena</h2>
+              <p>Command a <strong>5-zombie squad</strong> against rival Necromancers on a tactical crypt battlefield. Capture <strong>3 Soul Wells</strong>, outposition the enemy with knockbacks and debuffs, and race to harvest <strong>250 Soul Essence</strong> first.</p>
+            </div>
+
+            <div class="info-card">
+              <h3>How to Play in 3 Steps</h3>
+              <div class="info-step-grid">
+                <div class="info-step">
+                  <div class="info-step-num">1</div>
+                  <h4>Build a 5-Zombie Squad</h4>
+                  <p>Open <strong>My Zombies</strong> to claim up to <strong>5 free starter zombies (gas only — no mint fee)</strong>, one at a time or all at once via <em>Mint Starter Squad</em>. You can also mint extra zombies for <code>0.01 ETH</code> (+ gas) or trade specific classes and builds on the <strong>Marketplace</strong>.</p>
+                </div>
+                <div class="info-step">
+                  <div class="info-step-num">2</div>
+                  <h4>Deploy &amp; Battle 5v5</h4>
+                  <p>Head to the <strong>Battle Arena</strong>, pick 5 ready zombies, and challenge one of <strong>4 AI tiers</strong> (Lv 1&ndash;20) or another player's 5-zombie squad. Inspect the enemy's visible deployment on the right, place your squad on the left, and begin.</p>
+                </div>
+                <div class="info-step">
+                  <div class="info-step-num">3</div>
+                  <h4>Earn XP &amp; Level Up</h4>
+                  <p>Every finished battle awards XP to your squad (full XP on a win, partial XP on a loss) and automatically levels zombies up to the <strong>Level 20 stat cap</strong>. Participating zombies have a short <strong>60-second</strong> cooldown before their next match.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="info-card">
+              <h3>Reading the Essence Race Bar</h3>
+              <p class="info-lead">The bar across the top of the Battle Arena tracks both teams racing toward the <strong>250 Essence</strong> victory line in the center:</p>
+              <div class="info-race-demo" aria-hidden="true">
+                <div class="info-race-labels">
+                  <span class="info-color-blue"><strong>YOU (Blue)</strong> 112 (+16 next turn)</span>
+                  <span class="info-race-mid">250 TO WIN</span>
+                  <span class="info-color-red">(+12 next turn) 98 <strong>ENEMY (Red)</strong></span>
+                </div>
+                <div class="info-race-track">
+                  <div class="info-race-half info-race-half-left">
+                    <div class="info-race-fill-blue" style="width: 45%;"></div>
+                    <div class="info-race-proj-blue" style="width: 11%;"></div>
+                  </div>
+                  <div class="info-race-divider">250</div>
+                  <div class="info-race-half info-race-half-right">
+                    <div class="info-race-proj-red" style="width: 9%;"></div>
+                    <div class="info-race-fill-red" style="width: 39%;"></div>
+                  </div>
+                </div>
+              </div>
+              <ul class="info-list">
+                <li><strong>Solid Fill:</strong> Current banked Soul Essence for <span class="info-color-blue">Blue (You)</span> on the left and <span class="info-color-red">Red (Enemy)</span> on the right.</li>
+                <li><strong>Striped Preview Segment:</strong> Projected Essence gain at the end of the next scoring tick based on current board positions — updates live as you move, push, or eliminate units.</li>
+                <li><strong>Center Victory Crest:</strong> Pulses gold whenever either team's projected next turn reaches or crosses <code>250</code>.</li>
+              </ul>
+            </div>
+
+            <div class="info-card">
+              <h3>Opponent Tiers &amp; XP Payouts</h3>
+              <p class="info-lead">Match against 4 curated AI squads as your zombies level up, or fight another wallet's squad (Wallet PvP scales XP automatically to the opponent squad's average level):</p>
+              <div class="info-table-wrap">
+                <table class="info-table">
+                  <thead>
+                    <tr>
+                      <th>Tier</th>
+                      <th>AI Squad Preset</th>
+                      <th>Squad Levels</th>
+                      <th>Win XP</th>
+                      <th>Loss XP</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><strong>Tier 0</strong></td>
+                      <td>Crypt Initiates</td>
+                      <td>Lv 1 &ndash; 2 <span class="info-muted">(Wallet avg 1&ndash;4)</span></td>
+                      <td class="info-num">+80 XP</td>
+                      <td class="info-num">+30 XP</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Tier 1</strong></td>
+                      <td>Tomb Vanguard</td>
+                      <td>Lv 6 &ndash; 8 <span class="info-muted">(Wallet avg 5&ndash;10)</span></td>
+                      <td class="info-num">+120 XP</td>
+                      <td class="info-num">+45 XP</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Tier 2</strong></td>
+                      <td>Dread Coven</td>
+                      <td>Lv 13 &ndash; 15 <span class="info-muted">(Wallet avg 11&ndash;16)</span></td>
+                      <td class="info-num">+160 XP</td>
+                      <td class="info-num">+60 XP</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Tier 3</strong></td>
+                      <td>Lich King's Legion</td>
+                      <td>Lv 19 &ndash; 20 <span class="info-muted">(Wallet avg 17&ndash;20)</span></td>
+                      <td class="info-num">+200 XP</td>
+                      <td class="info-num">+75 XP</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- SUB-TAB 2: BATTLEFIELD & RULES -->
+          <div id="info-panel-rules" class="info-panel">
+            <div class="info-card">
+              <h3>Battlefield &amp; Deployment</h3>
+              <div class="info-two-col">
+                <div>
+                  <ul class="info-list">
+                    <li><strong>21 &times; 13 Crypt Grid:</strong> Open battlefield anchored by <strong>3 diagonal Soul Wells</strong> at North-West, Center, and South-East.</li>
+                    <li><strong>Counter-Deployment:</strong> The <span class="info-color-red">Red (Enemy)</span> squad deploys visibly first in the right 3 columns. Inspect enemy classes and skills, then place your <span class="info-color-blue">Blue (Player)</span> squad in the left 3 columns (or use <em>Auto-Deploy</em>).</li>
+                    <li><strong>Turn Order:</strong> You always act first. Activate your 5 zombies in <strong>any order</strong>, then end your turn for the Enemy AI to move all of its units.</li>
+                  </ul>
+                </div>
+                <div class="info-callout">
+                  <div class="info-callout-title">Each Zombie's Turn</div>
+                  <p>Every living zombie gets <strong>1 Move</strong> (up to its <code>MOV</code>) and <strong>1 Action</strong> (a Skill or Basic Attack) in <strong>either order</strong>: <em>Move &rarr; Act</em> or <em>Act &rarr; Move</em> (movement cannot be split).</p>
+                  <p style="margin-top: 8px;">Changed your mind? Use <strong>Undo (Z)</strong> to step back through any moves or actions made during your current turn before clicking <em>End Turn</em>.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="info-card">
+              <h3>Soul Wells &amp; Scoring</h3>
+              <div class="info-diagram-split">
+                <div>
+                  <ul class="info-list">
+                    <li><strong>12-Tile Diamond Zone:</strong> Each Soul Well has an <strong>impassable center pillar</strong> surrounded by 12 walkable tiles (within 2 steps of the center).</li>
+                    <li><strong>Unit Presence (+2 Essence):</strong> At the end of a team's turn, every living zombie on that team standing inside a Well's zone awards <strong>+2 Essence</strong> (unless affected by <em>Soul Drain</em>).</li>
+                    <li><strong>Majority Control (+Round + 1 Essence):</strong> At the end of each team's turn, every Well where that team holds a <strong>majority</strong> of living zombies inside its 12-tile zone awards an escalating bonus: <strong>+2</strong> in Round 1, <strong>+3</strong> in Round 2, <strong>+4</strong> in Round 3, and <strong>+(Round + 1)</strong> each round after.</li>
+                    <li><strong>Contested Wells:</strong> Empty or tied Wells are <span class="info-color-amber">Neutral</span> and award <code>0</code> control bonus — knocking a defender out of a Well immediately breaks their majority.</li>
+                    <li><strong>Victory:</strong> Checked after every individual turn's scoring tick (and immediately if a Scout's <em>Soul Siphon</em> crosses <code>250</code>). First team to <strong>250 Essence</strong> wins.</li>
+                  </ul>
+                </div>
+                <div class="info-diagram-box">
+                  <div class="info-diagram-label">Soul Well Zone (12 Walkable Tiles)</div>
+                  <div class="mini-grid mini-grid-5" aria-label="5 by 5 grid showing a diamond of 12 walkable tiles around an impassable Soul Well center">
+                    <span class="mg-cell mg-empty"></span><span class="mg-cell mg-empty"></span><span class="mg-cell mg-well"></span><span class="mg-cell mg-empty"></span><span class="mg-cell mg-empty"></span>
+                    <span class="mg-cell mg-empty"></span><span class="mg-cell mg-well"></span><span class="mg-cell mg-well"></span><span class="mg-cell mg-well"></span><span class="mg-cell mg-empty"></span>
+                    <span class="mg-cell mg-well"></span><span class="mg-cell mg-well"></span><span class="mg-cell mg-pillar" title="Impassable Soul Well Pillar">W</span><span class="mg-cell mg-well"></span><span class="mg-cell mg-well"></span>
+                    <span class="mg-cell mg-empty"></span><span class="mg-cell mg-well"></span><span class="mg-cell mg-well"></span><span class="mg-cell mg-well"></span><span class="mg-cell mg-empty"></span>
+                    <span class="mg-cell mg-empty"></span><span class="mg-cell mg-empty"></span><span class="mg-cell mg-well"></span><span class="mg-cell mg-empty"></span><span class="mg-cell mg-empty"></span>
+                  </div>
+                  <div class="info-diagram-caption"><strong>W</strong> = Impassable pillar &middot; Highlighted = 12-tile capture zone</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="info-card">
+              <h3>Movement, Push Physics &amp; Gravestones</h3>
+              <div class="info-two-col">
+                <div>
+                  <h4>Movement &amp; Occupancy</h4>
+                  <ul class="info-list">
+                    <li>Every living zombie, gravestone, and Soul Well center occupies 1 tile.</li>
+                    <li>Zombies can move <strong>through living allies and allied gravestones</strong>, but cannot pass through enemies, enemy gravestones, or Soul Well pillars, and cannot end their move on any occupied tile.</li>
+                  </ul>
+
+                  <h4 style="margin-top: 14px;">Death &amp; Gravestones</h4>
+                  <ul class="info-list">
+                    <li>At <code>0 HP</code>, a zombie becomes a <strong>Gravestone</strong> on its tile with a <strong>3-turn respawn timer</strong> and clears all active buffs/debuffs.</li>
+                    <li>Gravestones do not score Essence or count toward Well majority.</li>
+                    <li>When the timer reaches <code>0</code> at the start of its owner's turn, the zombie revives in place at <strong>100% HP / 50% EN</strong> and can move and act immediately.</li>
+                  </ul>
+                </div>
+
+                <div>
+                  <h4>Push Physics &amp; Collision Damage</h4>
+                  <ul class="info-list">
+                    <li>Push attacks shove the target straight back away from the attacker along the cardinal axis (North, South, East, or West).</li>
+                    <li><strong>Obstacle Collision:</strong> If pushed into a Soul Well pillar, map edge, or gravestone, the target stops on the last open tile and takes <strong>10% Max HP</strong> collision damage (minimum <code>5</code>).</li>
+                    <li><strong>Unit Collision:</strong> If pushed into another living zombie (ally or enemy), the target stops adjacent and <strong>both</strong> zombies take <strong>10% of their own Max HP</strong> collision damage (minimum <code>5</code>).</li>
+                    <li><strong>Defeated While Pushed:</strong> If a pushing attack kills an enemy, the push resolves first and that enemy's gravestone lands on the final push tile — letting Tanks knock dying enemies' graves out of Soul Wells.</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SUB-TAB 3: CLASSES & SKILLS -->
+          <div id="info-panel-classes" class="info-panel">
+            <div class="info-card">
+              <h3>3 Melee Classes (Rolled from DNA)</h3>
+              <p class="info-lead">Every zombie's class is deterministically rolled from its 16-digit DNA. All attacks are deterministic (no random miss chance).</p>
+              <div id="infoClassCards" class="info-class-grid"></div>
+            </div>
+
+            <div class="info-card">
+              <h3>Energy (EN) &amp; Skill Loadouts</h3>
+              <div class="info-diagram-split">
+                <div>
+                  <ul class="info-list">
+                    <li><strong>Starting EN:</strong> Every zombie begins Round 1 at <strong>75% Max EN</strong>.</li>
+                    <li><strong>Per-Turn Regen:</strong> Starting on Round 2, living zombies regenerate <strong>15 + 20% Max EN</strong> at the start of their turn (capped at Max EN).</li>
+                    <li><strong>Loadout Tiers:</strong> Every zombie has a universal <strong>0 EN Basic Attack</strong> (<code>100%</code> ATK filler) plus <strong>3 DNA-rolled class skills</strong>: Core (<code>20 EN</code>), Tactical (<code>45 EN</code>), and Signature (<code>75 EN</code>).</li>
+                  </ul>
+                </div>
+                <div class="info-diagram-box">
+                  <div class="info-diagram-label">4-Tile Forward-Triangle Cleave</div>
+                  <div class="mini-grid mini-grid-3x3" aria-label="Diagram showing a Blue zombie aiming right and 4 Red forward-triangle cleave hit tiles">
+                    <span class="mg-cell mg-empty"></span><span class="mg-cell mg-cleave"></span><span class="mg-cell mg-empty"></span>
+                    <span class="mg-cell mg-caster"></span><span class="mg-cell mg-cleave"></span><span class="mg-cell mg-cleave"></span>
+                    <span class="mg-cell mg-empty"></span><span class="mg-cell mg-cleave"></span><span class="mg-cell mg-empty"></span>
+                  </div>
+                  <div class="info-diagram-caption"><span class="info-color-blue">Blue</span> = Zombie aiming right &middot; <span class="info-color-red">Red</span> = 4 hit tiles</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="info-card">
+              <div class="info-codex-header">
+                <div>
+                  <h3>Complete Skill Codex</h3>
+                  <p class="info-lead" style="margin-bottom: 0;">All 21 class skills plus Basic Attack, synced directly from the live battle engine.</p>
+                </div>
+                <div class="info-filter-pills" role="group" aria-label="Filter skills by class">
+                  <button class="info-filter-btn active" data-skill-filter="all" onclick="filterInfoSkills('all', this)">All (21)</button>
+                  <button class="info-filter-btn" data-skill-filter="0" onclick="filterInfoSkills('0', this)">Scout</button>
+                  <button class="info-filter-btn" data-skill-filter="1" onclick="filterInfoSkills('1', this)">Tank</button>
+                  <button class="info-filter-btn" data-skill-filter="2" onclick="filterInfoSkills('2', this)">Support</button>
+                </div>
+              </div>
+              <div id="infoSkillCodex" class="info-skill-codex"></div>
+            </div>
+          </div>
+
+          <!-- SUB-TAB 4: TRAITS & MECHANICS -->
+          <div id="info-panel-traits" class="info-panel">
+            <div class="info-card">
+              <h3>12 DNA Traits (Stat Modifiers)</h3>
+              <p class="info-lead">Each zombie rolls one of 12 specialized traits from its DNA, granting <strong>+12% (++)</strong> to a primary stat and <strong>+5% (+)</strong> to a secondary stat. <code>MOV</code> is fixed per class and never modified by Traits.</p>
+              <div id="infoTraitGrid" class="info-trait-grid"></div>
+            </div>
+
+            <div class="info-card">
+              <h3>Status Effects &amp; On-Tile Badges</h3>
+              <p class="info-lead">Active buffs and debuffs appear as compact badges on each zombie's tile and in the Unit Inspector. Same-type effects refresh their duration instead of stacking.</p>
+              <div class="info-status-grid">
+                <div class="info-status-item"><span class="info-pip info-pip-debuff">SLW</span><div><strong>Slow</strong><p>-2 MOV (minimum 1 MOV).</p></div></div>
+                <div class="info-status-item"><span class="info-pip info-pip-debuff">SNR</span><div><strong>Snare</strong><p>Sets normal MOV to 0 for 1 turn (movement skills like Ghost Stride / Ghoul Rush still work).</p></div></div>
+                <div class="info-status-item"><span class="info-pip info-pip-debuff">VLN</span><div><strong>Vulnerable</strong><p>Target takes +30% damage from all attacks and skills.</p></div></div>
+                <div class="info-status-item"><span class="info-pip info-pip-debuff">WKN</span><div><strong>Weaken</strong><p>Reduces target's effective ATK by 25% or 30%.</p></div></div>
+                <div class="info-status-item"><span class="info-pip info-pip-debuff">DRN</span><div><strong>Soul Drain</strong><p>Target generates 0 individual (+2) Essence on its next turn (still counts toward Well majority).</p></div></div>
+                <div class="info-status-item"><span class="info-pip info-pip-buff">IMM</span><div><strong>Push Immunity</strong><p>Cannot be displaced by pushes and takes no push collision damage.</p></div></div>
+                <div class="info-status-item"><span class="info-pip info-pip-buff">DEF+</span><div><strong>Defense Up</strong><p>Boosts effective DEF (e.g. Crypt Bulwark +50% DEF).</p></div></div>
+                <div class="info-status-item"><span class="info-pip info-pip-buff">ATK+</span><div><strong>Attack Up</strong><p>Boosts effective ATK (+30% from Dark Empowerment, +35% from Rite of Frenzy).</p></div></div>
+                <div class="info-status-item"><span class="info-pip info-pip-buff">MOV+</span><div><strong>Movement Up</strong><p>Grants +1 MOV (from Dark Empowerment).</p></div></div>
+              </div>
+            </div>
+
+            <div class="info-card">
+              <h3>Board &amp; Team Color Legend</h3>
+              <div class="info-legend-grid">
+                <div class="info-legend-item"><span class="info-swatch" style="background: #38bdf8;"></span><span><strong>Blue:</strong> Player team, player-held Soul Wells &amp; reachable movement tiles</span></div>
+                <div class="info-legend-item"><span class="info-swatch" style="background: #f43f5e;"></span><span><strong>Red:</strong> Enemy team, enemy-held Soul Wells, attack targets &amp; clicked enemy threat range</span></div>
+                <div class="info-legend-item"><span class="info-swatch" style="background: #fbbf24;"></span><span><strong>Amber:</strong> Neutral Soul Wells &amp; dash/stride movement paths</span></div>
+                <div class="info-legend-item"><span class="info-swatch" style="background: #34d399;"></span><span><strong>Green:</strong> Valid ally buff &amp; gravestone revive targets</span></div>
+                <div class="info-legend-item"><span class="info-swatch" style="background: #fb923c;"></span><span><strong>Orange:</strong> Push knockback arrow &amp; collision impact preview</span></div>
+              </div>
+            </div>
+
+            <details class="info-formulas-drawer">
+              <summary>Under the Hood: Exact Combat &amp; Progression Formulas</summary>
+              <div class="info-formulas-body">
+                <div class="info-formula-grid">
+                  <div class="info-formula-box">
+                    <h4>Damage Mitigation (Deterministic)</h4>
+                    <code>RawDmg = max(1, floor(EffectiveATK &times; SkillPct &times; 25 / (100 &times; (25 + EffectiveDEF))))</code>
+                    <p>If target is <strong>Vulnerable</strong>: <code>FinalDmg = floor(RawDmg &times; 130 / 100)</code>.</p>
+                  </div>
+                  <div class="info-formula-box">
+                    <h4>Push Collision &amp; Energy</h4>
+                    <code>CollisionDmg = max(5, floor(UnitMaxHP &times; 10 / 100))</code>
+                    <p>Round 1 Start EN: <code>floor(MaxEN &times; 75 / 100)</code> &middot; Round 2+ Regen: <code>15 + floor(MaxEN &times; 20 / 100)</code>.</p>
+                  </div>
+                  <div class="info-formula-box">
+                    <h4>Stat Scaling (Lv 1 &ndash; 20 Cap)</h4>
+                    <code>Stat = floor(BaseCurve(L) &times; DNA_IV(93..108) &times; Trait(100|105|112) / 10000)</code>
+                    <p>Where <code>L = min(Level, 20) - 1</code>. Levels past 20 are cosmetic prestige.</p>
+                  </div>
+                  <div class="info-formula-box">
+                    <h4>XP Progression Curve</h4>
+                    <code>XPForNextLevel(L) = 80 + 20 &times; (L - 1)</code>
+                    <p><code>Lv 1 &rarr; 2</code> = 80 XP (1 Tier-0 win) &middot; <code>Lv 19 &rarr; 20</code> = 440 XP &middot; Total to Lv 20 = <strong>4,940 XP</strong>.</p>
+                  </div>
+                </div>
+              </div>
+            </details>
+          </div>
+        </div>
+      </div>
     </section>
   </div>
 
@@ -342,7 +653,7 @@
       }
       if (createzombieButton) {
         createzombieButton.textContent = freeMintsRemaining > 0
-          ? "Create Free Zombie"
+          ? "Create Free Zombie (Gas Only)"
           : `Mint Extra Zombie (${EXTRA_MINT_FEE_ETH} ETH)`;
       }
       if (squadBtn) {
@@ -350,8 +661,8 @@
           squadBtn.style.display = "";
           squadBtn.disabled = false;
           squadBtn.textContent = freeMintsRemaining === FREE_MINT_LIMIT
-            ? "Mint Starter Squad (Free)"
-            : `Mint Remaining ${freeMintsRemaining} (Free)`;
+            ? "Mint Starter Squad (Gas Only)"
+            : `Mint Remaining ${freeMintsRemaining} (Gas Only)`;
         } else {
           squadBtn.style.display = "none";
         }
@@ -434,6 +745,8 @@
         loadMarketplace();
       } else if (tabId === "battle" && window.BattleUI) {
         BattleUI.onTabActivated();
+      } else if (tabId === "info" && !infoCodexInitialized) {
+        renderInfoCodex();
       }
     }
 
@@ -449,7 +762,7 @@
         $("#zombies").html(`
           <div class="empty-panel">
             <h3>No Zombies Yet</h3>
-            <p>Enter a name above to create a free zombie, click <strong>Mint Starter Squad (Free)</strong> for 5 ready zombies in 1 transaction, or browse the Marketplace.</p>
+            <p>Enter a name above to create a free zombie (gas only), click <strong>Mint Starter Squad (Gas Only)</strong> for 5 ready zombies in 1 transaction, or browse the Marketplace.</p>
           </div>
         `);
         return;
@@ -855,9 +1168,163 @@
     }
 
     // =========================================================================
+    // TAB 4: INFO / GAME GUIDE (DYNAMICALLY SYNCED WITH BattleEngine)
+    // =========================================================================
+    let currentInfoSkillFilter = "all";
+    let infoCodexInitialized = false;
+
+    function showInfoSubTab(subTabId, btnEl) {
+      document.querySelectorAll("#info .info-panel").forEach(el => el.classList.remove("active"));
+      document.querySelectorAll("#info .info-subtab-btn").forEach(btn => btn.classList.remove("active"));
+      const panel = document.getElementById(`info-panel-${subTabId}`);
+      if (panel) panel.classList.add("active");
+      const activeBtn = btnEl || document.querySelector(`#info .info-subtab-btn[data-info-tab="${subTabId}"]`);
+      if (activeBtn) activeBtn.classList.add("active");
+    }
+
+    function filterInfoSkills(classFilter, btnEl) {
+      currentInfoSkillFilter = String(classFilter);
+      document.querySelectorAll("#info .info-filter-btn").forEach(btn => btn.classList.remove("active"));
+      if (btnEl) btnEl.classList.add("active");
+      renderInfoSkillCodex();
+    }
+
+    function renderInfoCodex() {
+      if (!window.BattleEngine) return;
+      renderInfoClassCards();
+      renderInfoSkillCodex();
+      renderInfoTraitGrid();
+      infoCodexInitialized = true;
+    }
+
+    function renderInfoClassCards() {
+      const container = document.getElementById("infoClassCards");
+      if (!container || !window.BattleEngine) return;
+      const summaries = {
+        0: {
+          durability: "Low HP (~120 cap) & DEF · High ATK",
+          highlights: "Fastest unit on the field. Excels at flanking, capturing unguarded Soul Wells, burst combos, and harvesting bonus Essence."
+        },
+        1: {
+          durability: "High HP (~200 cap) & DEF · Low ATK",
+          highlights: "Anchors contested Soul Wells. Controls space with knockback pushes, collision damage, slows, snares, and Push Immunity."
+        },
+        2: {
+          durability: "Low HP (~120 cap) & DEF · Moderate ATK",
+          highlights: "Punishes clustered squads with 4-tile cleave debuffs (Vulnerable, Weaken, Soul Drain, EN drain), empowers allies, and revives gravestones."
+        }
+      };
+
+      container.innerHTML = BattleEngine.CLASSES.map(cls => {
+        const info = summaries[cls.id] || { durability: "", highlights: "" };
+        return `
+          <div class="info-class-card info-class-card-${cls.key}">
+            <div class="info-class-card-head">
+              <span class="class-pill class-${cls.key}">${escapeHtml(cls.shortCode)} ${escapeHtml(cls.name)}</span>
+              <span class="info-mov-tag">MOV ${cls.mov}</span>
+            </div>
+            <div class="info-class-role">${escapeHtml(cls.role)}</div>
+            <div class="info-class-stats">${escapeHtml(info.durability)}</div>
+            <p>${escapeHtml(info.highlights)}</p>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderInfoSkillCodex() {
+      const container = document.getElementById("infoSkillCodex");
+      if (!container || !window.BattleEngine) return;
+
+      const slotOrder = [
+        { key: "core", label: "Core", cost: "20 EN" },
+        { key: "tactical", label: "Tactical", cost: "45 EN" },
+        { key: "signature", label: "Signature", cost: "75 EN" }
+      ];
+
+      const basic = BattleEngine.BASIC_ATTACK;
+      let html = `
+        <div class="info-skill-group">
+          <div class="info-skill-group-head">
+            <span class="info-skill-group-title">Universal Basic Action</span>
+            <span class="info-muted">Available to all classes</span>
+          </div>
+          <div class="info-skill-row">
+            <div class="info-skill-name-col">
+              <strong>${escapeHtml(basic.name)}</strong>
+              <span class="info-slot-badge info-slot-basic">Basic · ${basic.cost} EN</span>
+            </div>
+            <div class="info-skill-desc">${escapeHtml(basic.description)}</div>
+          </div>
+        </div>
+      `;
+
+      const classesToRender = BattleEngine.CLASSES.filter(cls =>
+        currentInfoSkillFilter === "all" || String(cls.id) === currentInfoSkillFilter
+      );
+
+      for (const cls of classesToRender) {
+        const pool = BattleEngine.CLASS_SKILL_POOLS[cls.id];
+        if (!pool) continue;
+        const rows = [];
+        for (const slotDef of slotOrder) {
+          const skills = pool[slotDef.key] || [];
+          for (const sk of skills) {
+            rows.push(`
+              <div class="info-skill-row">
+                <div class="info-skill-name-col">
+                  <strong>${escapeHtml(sk.name)}</strong>
+                  <span class="info-slot-badge info-slot-${slotDef.key}">${slotDef.label} · ${sk.cost} EN</span>
+                </div>
+                <div class="info-skill-desc">${escapeHtml(sk.description)}</div>
+              </div>
+            `);
+          }
+        }
+        html += `
+          <div class="info-skill-group">
+            <div class="info-skill-group-head">
+              <span class="class-pill class-${cls.key}">${escapeHtml(cls.shortCode)} ${escapeHtml(cls.name)} Pool</span>
+              <span class="info-muted">Rolls 1 Core, 1 Tactical &amp; 1 Signature from DNA</span>
+            </div>
+            ${rows.join("")}
+          </div>
+        `;
+      }
+
+      container.innerHTML = html;
+    }
+
+    function renderInfoTraitGrid() {
+      const container = document.getElementById("infoTraitGrid");
+      if (!container || !window.BattleEngine) return;
+
+      const groups = ["ATK", "DEF", "HP", "EN"];
+      container.innerHTML = groups.map(primaryStat => {
+        const matching = BattleEngine.TRAITS.filter(t => t.primary === primaryStat);
+        const items = matching.map(t => `
+          <div class="info-trait-row">
+            <span class="trait-pill">${escapeHtml(t.name)}</span>
+            <span class="info-trait-bonus">+5% ${escapeHtml(t.secondary)}</span>
+          </div>
+        `).join("");
+        return `
+          <div class="info-trait-col">
+            <div class="info-trait-col-head">+12% ${primaryStat}</div>
+            ${items}
+          </div>
+        `;
+      }).join("");
+    }
+
+    // =========================================================================
     // METAMASK CONNECTION & EVENTS
     // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      renderInfoCodex();
+    });
+
     window.addEventListener('load', async () => {
+      if (!infoCodexInitialized) renderInfoCodex();
       if (window.ethereum) {
         window.web3 = new Web3(ethereum);
         try {
