@@ -9,6 +9,9 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.3.1/jquery.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/web3/1.2.7-rc.0/web3.min.js"></script>
   <script src="cryptozombies_abi.js"></script>
+  <script src="wallet-bridge.js"></script>
+  <script src="marketplace-adapter.js"></script>
+  <script src="ammar-marketplace-ui.js"></script>
 </head>
 
 <body>
@@ -254,6 +257,10 @@
           getZombiesByOwner(userAccount).then(displayZombies);
           updateWalletDisplay();
         }).on("error", console.error);
+
+      // Ammar: verify the current wallet/contract and connect the existing
+      // marketplace buttons to a single, tested transaction handler.
+      await AmmarNFTIntegration.initialize({ contract: cryptoZombies });
     }
 
     async function updateWalletDisplay() {
@@ -406,39 +413,14 @@
     // =========================================================================
     // TAB 2: MARKETPLACE (LIST, CANCEL, LOAD, BUY)
     // =========================================================================
-    async function listZombieForSale(zombieId) {
-      const priceInput = document.getElementById(`price-${zombieId}`);
-      const priceEth = priceInput ? priceInput.value : "";
-      if (!priceEth || Number(priceEth) <= 0) {
-        $("#txStatus").text("Please enter a valid ETH price greater than 0.");
-        return;
-      }
-
-      const priceWei = web3.utils.toWei(priceEth, "ether");
-      $("#txStatus").text("Confirm listing in MetaMask...");
-
-      try {
-        await cryptoZombies.methods.listZombie(zombieId, priceWei)
-          .send({ from: userAccount });
-        $("#txStatus").text(`Zombie #${zombieId} listed for ${priceEth} ETH!`);
-        getZombiesByOwner(userAccount).then(displayZombies);
-      } catch (err) {
-        console.error(err);
-        $("#txStatus").text("Listing failed: " + (err.message || err));
-      }
+    // Ammar: these functions delegate only the marketplace transactions.
+    // Zombie cards, CSS, sprites and the Solidity contract remain unchanged.
+    function listZombieForSale(zombieId) {
+      return AmmarNFTIntegration.listZombieForSale(zombieId);
     }
 
-    async function cancelListing(zombieId) {
-      $("#txStatus").text("Confirm cancellation in MetaMask...");
-      try {
-        await cryptoZombies.methods.cancelListing(zombieId)
-          .send({ from: userAccount });
-        $("#txStatus").text(`Listing for Zombie #${zombieId} cancelled.`);
-        getZombiesByOwner(userAccount).then(displayZombies);
-      } catch (err) {
-        console.error(err);
-        $("#txStatus").text("Cancel failed: " + (err.message || err));
-      }
+    function cancelListing(zombieId) {
+      return AmmarNFTIntegration.cancelListing(zombieId);
     }
 
     async function loadMarketplace() {
@@ -549,18 +531,9 @@
       }
     }
 
-    async function buyZombie(zombieId, priceWei) {
-      $("#txStatus").text("Confirm purchase in MetaMask...");
-      try {
-        await cryptoZombies.methods.buyZombie(zombieId)
-          .send({ from: userAccount, value: priceWei });
-        $("#txStatus").text(`Purchase complete! Zombie #${zombieId} is now in My Zombies.`);
-        await updateWalletDisplay();
-        loadMarketplace();
-      } catch (err) {
-        console.error(err);
-        $("#txStatus").text("Purchase failed: " + (err.message || err));
-      }
+    function buyZombie(zombieId) {
+      // The exact payable amount comes from the on-chain listings() getter.
+      return AmmarNFTIntegration.buyZombie(zombieId);
     }
 
     // =========================================================================
