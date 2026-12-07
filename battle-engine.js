@@ -17,7 +17,7 @@
   // Core Constants & Map Geometry (Section 3 & 4 — Frozen Spec)
   // =========================================================================
 
-  var GRID_WIDTH = 19;
+  var GRID_WIDTH = 21;
   var GRID_HEIGHT = 13;
   var GRID_CELLS = GRID_WIDTH * GRID_HEIGHT;
   var WIN_ESSENCE_TARGET = 250;
@@ -28,7 +28,7 @@
   var SOUL_SIPHON_BONUS = 4;
 
   var PLAYER_DEPLOY_ZONE = Object.freeze({ minX: 0, maxX: 2, minY: 0, maxY: 12 });
-  var ENEMY_DEPLOY_ZONE = Object.freeze({ minX: 16, maxX: 18, minY: 0, maxY: 12 });
+  var ENEMY_DEPLOY_ZONE = Object.freeze({ minX: 18, maxX: 20, minY: 0, maxY: 12 });
 
   var DIRECTIONS = Object.freeze([
     Object.freeze({ id: "N", dx: 0, dy: -1 }),
@@ -65,9 +65,9 @@
   }
 
   var SOUL_WELLS = Object.freeze([
-    buildWell("NW", 0, "NW Soul Well", 7, 2),
-    buildWell("CENTER", 1, "Center Soul Well", 9, 6),
-    buildWell("SE", 2, "SE Soul Well", 11, 10)
+    buildWell("NW", 0, "NW Soul Well", 8, 2),
+    buildWell("CENTER", 1, "Center Soul Well", 10, 6),
+    buildWell("SE", 2, "SE Soul Well", 12, 10)
   ]);
 
   // Fast O(1) tile lookup tables for Well centers and 12-tile diamond zones
@@ -228,11 +228,11 @@
       cost: 45,
       range: 1,
       targetType: "direction",
-      shape: "cleave_front_3",
+      shape: "cleave_front_4",
       multiplier: 220,
       isMelee: true,
       isAoE: true,
-      description: "3-Tile Front Cleave: 220% ATK to all enemies in the 3-tile front arc."
+      description: "4-Tile Front Cleave: 220% ATK to all enemies in the 4-tile forward triangle."
     }),
     Object.freeze({
       id: "soul_siphon",
@@ -251,8 +251,8 @@
       description: "Melee (1): 310% ATK; if caster is inside a Soul Well, immediately harvest +4 Bonus Soul Essence."
     }),
     Object.freeze({
-      id: "execution_lunge",
-      name: "Execution Lunge",
+      id: "backstab_lunge",
+      name: "Backstab Lunge",
       classId: 0,
       slot: "signature",
       poolIndex: 1,
@@ -262,11 +262,11 @@
       dashRange: 2,
       targetType: "enemy",
       shape: "dash_melee",
-      multiplier: 340,
-      executeMultiplier: 440,
+      multiplier: 280,
+      backstabMultiplier: 400,
       isMelee: true,
       isDash: true,
-      description: "Linear Dash 2 + Melee: Lunge up to 2 tiles straight and strike for 340% ATK (440% if target is < 50% HP)."
+      description: "Linear Dash 2 + Melee: Lunge up to 2 tiles straight and strike for 280% ATK (400% if striking from behind)."
     }),
 
     // --- Tank (classId: 1) ---
@@ -367,10 +367,8 @@
       defUpPct: 50,
       defUpTurns: 2,
       pushImmunityTurns: 2,
-      boneThornsPct: 25,
-      boneThornsTurns: 2,
       isMelee: false,
-      description: "Self Buff: For 2 turns, +50% DEF, Push Immunity, and Bone Thorns (25% melee reflect)."
+      description: "Self Buff: For 2 turns, +50% DEF and Push Immunity."
     }),
     Object.freeze({
       id: "colossus_punt",
@@ -393,7 +391,7 @@
     // --- Support (classId: 2) ---
     Object.freeze({
       id: "wither_touch",
-      name: "Wither Touch",
+      name: "Withering Touch",
       classId: 2,
       slot: "core",
       poolIndex: 0,
@@ -418,12 +416,12 @@
       cost: 20,
       range: 1,
       targetType: "direction",
-      shape: "cleave_front_3",
+      shape: "cleave_front_4",
       multiplier: 150,
       soulDrainTurns: 1,
       isMelee: true,
       isAoE: true,
-      description: "3-Tile Front Cleave: 150% ATK + Soul Drain (1 turn)."
+      description: "4-Tile Front Cleave: 150% ATK + Soul Drain (1 turn)."
     }),
     Object.freeze({
       id: "dark_empowerment",
@@ -454,17 +452,17 @@
       cost: 45,
       range: 1,
       targetType: "direction",
-      shape: "cleave_front_3",
+      shape: "cleave_front_4",
       multiplier: 170,
       vulnerableTurns: 2,
       soulDrainTurns: 2,
       isMelee: true,
       isAoE: true,
-      description: "3-Tile Front Cleave: 170% ATK + Vulnerable (+30% damage taken) & Soul Drain for 2 turns."
+      description: "4-Tile Front Cleave: 170% ATK + Vulnerable (+30% damage taken) & Soul Drain for 2 turns."
     }),
     Object.freeze({
       id: "enervate_cleave",
-      name: "Enervate Cleave",
+      name: "Enervating Cleave",
       classId: 2,
       slot: "tactical",
       poolIndex: 2,
@@ -472,14 +470,14 @@
       cost: 45,
       range: 1,
       targetType: "direction",
-      shape: "cleave_front_3",
+      shape: "cleave_front_4",
       multiplier: 170,
       weakenPct: 30,
       weakenTurns: 2,
       drainEn: 20,
       isMelee: true,
       isAoE: true,
-      description: "3-Tile Front Cleave: 170% ATK + Weaken (-30% ATK, 2 turns) + drains -20 EN from each hit enemy."
+      description: "4-Tile Front Cleave: 170% ATK + Weaken (-30% ATK, 2 turns) + drains -20 EN from each hit enemy."
     }),
     Object.freeze({
       id: "necrotic_surge",
@@ -775,13 +773,14 @@
   }
 
   function getBaseStatsForClass(classId, L) {
+    var normEn = 85 + 3 * L;
     if (classId === 0) {
       return {
         base: [
           52 + Math.floor((5 * L) / 2),
           11 + Math.floor((4 * L) / 5),
           5 + Math.floor((2 * L) / 5),
-          85 + 3 * L
+          normEn
         ],
         mov: 7
       };
@@ -791,17 +790,18 @@
           80 + Math.floor((9 * L) / 2),
           6 + Math.floor((2 * L) / 5),
           9 + Math.floor((4 * L) / 5),
-          82 + Math.floor((5 * L) / 2)
+          normEn
         ],
         mov: 5
       };
     }
+    // Support matches Scout HP & DEF scaling and shares normalized EN scaling
     return {
       base: [
-        66 + Math.floor((7 * L) / 2),
+        52 + Math.floor((5 * L) / 2),
         8 + Math.floor((3 * L) / 5),
-        7 + Math.floor((3 * L) / 5),
-        95 + Math.floor((7 * L) / 2)
+        5 + Math.floor((2 * L) / 5),
+        normEn
       ],
       mov: 5
     };
@@ -903,7 +903,8 @@
     var candidates = [
       { x: fx, y: fy },
       { x: fx - dir.dy, y: fy + dir.dx },
-      { x: fx + dir.dy, y: fy - dir.dx }
+      { x: fx + dir.dy, y: fy - dir.dx },
+      { x: fx + dir.dx, y: fy + dir.dy }
     ];
     var out = [];
     for (var i = 0; i < candidates.length; i++) {
@@ -928,8 +929,20 @@
   // Effective Stats & Status Effects
   // =========================================================================
 
+  function getTeamFacing(team) {
+    return team === "enemy" ? -1 : 1;
+  }
+
+  // Player always faces right (+1) so behind is left (x - 1, closer to player deploy zone).
+  // Enemy always faces left (-1) so behind is right (x + 1, closer to enemy deploy zone).
+  function isStrikingFromBehind(attackerX, attackerY, targetUnit) {
+    if (!targetUnit) return false;
+    var targetFacing = getTeamFacing(targetUnit.team);
+    return attackerX === (targetUnit.x - targetFacing) && attackerY === targetUnit.y;
+  }
+
   var DEBUFF_KEYS = ["slow", "snare", "weaken", "vulnerable", "soulDrain"];
-  var BUFF_KEYS = ["atkUp", "movUp", "defUp", "pushImmunity", "boneThorns"];
+  var BUFF_KEYS = ["atkUp", "movUp", "defUp", "pushImmunity"];
 
   function getEffectiveAtk(unit) {
     var mult = 100;
@@ -1065,7 +1078,7 @@
       mov: mov,
       x: typeof spec.x === "number" ? spec.x : -1,
       y: typeof spec.y === "number" ? spec.y : -1,
-      facing: spec.facing || (team === "player" ? 1 : -1),
+      facing: getTeamFacing(team),
       state: spec.state || "alive", // "alive" | "gravestone"
       respawnTimer: spec.respawnTimer || 0,
       hasMoved: Boolean(spec.hasMoved),
@@ -1141,9 +1154,24 @@
       },
       winner: null, // null | "player" | "enemy"
       units: units,
-      undoSnapshot: null,
+      undoStack: [],
       actionLog: [],
       combatEvents: []
+    };
+  }
+
+  function cloneUndoEntry(entry) {
+    return {
+      actionType: entry.actionType,
+      unitId: entry.unitId,
+      units: entry.units.map(cloneUnit),
+      scores: {
+        player: entry.scores.player,
+        enemy: entry.scores.enemy
+      },
+      phase: entry.phase,
+      winner: entry.winner,
+      logLengthBefore: entry.logLengthBefore
     };
   }
 
@@ -1160,7 +1188,7 @@
       },
       winner: state.winner,
       units: state.units.map(cloneUnit),
-      undoSnapshot: state.undoSnapshot ? Object.assign({}, state.undoSnapshot) : null,
+      undoStack: Array.isArray(state.undoStack) ? state.undoStack.map(cloneUndoEntry) : [],
       actionLog: state.actionLog.map(function (e) { return Object.assign({}, e); }),
       combatEvents: state.combatEvents ? state.combatEvents.slice() : []
     };
@@ -1249,7 +1277,7 @@
     state.phase = "combat";
     state.round = 1;
     state.activeTeam = "player";
-    state.undoSnapshot = null;
+    state.undoStack = [];
     return state;
   }
 
@@ -1521,7 +1549,7 @@
       return targets;
     }
 
-    if (sk.shape === "cleave_front_3") {
+    if (sk.shape === "cleave_front_4") {
       for (var dirIdx = 0; dirIdx < 4; dirIdx++) {
         var dir = DIRECTIONS[dirIdx];
         var cleaveTiles = getFrontCleaveTiles(fromX, fromY, dir);
@@ -1636,11 +1664,18 @@
         }
       }
     } else {
-      // Auto-select closest valid straight-line landing tile adjacent to target
+      // Auto-select valid landing tile adjacent to target (prefer Backstab tile for Backstab Lunge, then shortest dash)
+      var chosenBackstab = false;
       for (var j = 0; j < dashTiles.length; j++) {
         if (manhattan(dashTiles[j].x, dashTiles[j].y, targetUnit.x, targetUnit.y) === 1) {
-          if (!chosenDash || dashTiles[j].dist < chosenDash.dist) {
+          var isBack = sk.id === "backstab_lunge" && isStrikingFromBehind(dashTiles[j].x, dashTiles[j].y, targetUnit);
+          if (
+            !chosenDash ||
+            (isBack && !chosenBackstab) ||
+            (isBack === chosenBackstab && dashTiles[j].dist < chosenDash.dist)
+          ) {
             chosenDash = dashTiles[j];
+            chosenBackstab = isBack;
           }
         }
       }
@@ -1659,9 +1694,9 @@
     if (sk.id === "rotting_slash" && !hasAdjacentLivingAlly(state, targetUnit)) {
       pct = sk.isolatedMultiplier;
       bonusCondition = "isolated";
-    } else if (sk.id === "execution_lunge" && targetUnit.hp * 2 < targetUnit.maxHp) {
-      pct = sk.executeMultiplier;
-      bonusCondition = "execute";
+    } else if (sk.id === "backstab_lunge" && isStrikingFromBehind(casterX, casterY, targetUnit)) {
+      pct = sk.backstabMultiplier;
+      bonusCondition = "backstab";
     }
 
     var isVuln = Boolean(targetUnit.statuses.vulnerable);
@@ -1683,11 +1718,6 @@
     var targetLethal = lethalFromStrike || totalTargetDmg >= targetUnit.hp;
     var blockerLethal = Boolean(pushInfo && pushInfo.blocker && pushInfo.blockerCollisionDmg >= pushInfo.blocker.hp);
 
-    var reflectedDmg = 0;
-    if (sk.isMelee && targetUnit.statuses.boneThorns) {
-      reflectedDmg = Math.floor((damage * targetUnit.statuses.boneThorns.pct) / 100);
-    }
-
     return {
       targetUnitId: targetUnit.unitId,
       damage: damage,
@@ -1698,7 +1728,7 @@
       targetLethal: targetLethal,
       push: pushInfo,
       blockerLethal: blockerLethal,
-      reflectedDmg: reflectedDmg
+      reflectedDmg: 0
     };
   }
 
@@ -1790,7 +1820,7 @@
       };
     }
 
-    if (sk.shape === "cleave_front_3") {
+    if (sk.shape === "cleave_front_4") {
       var dir = resolveDirectionFromSpec(fromX, fromY, spec);
       if (!dir) return { valid: false, reason: "Invalid cleave direction" };
       var cleaveTiles = getFrontCleaveTiles(fromX, fromY, dir);
@@ -1873,6 +1903,22 @@
     return null;
   }
 
+  function pushUndoSnapshot(state, actionType, unitId) {
+    if (!Array.isArray(state.undoStack)) state.undoStack = [];
+    state.undoStack.push({
+      actionType: actionType,
+      unitId: unitId,
+      units: state.units.map(cloneUnit),
+      scores: {
+        player: state.scores.player,
+        enemy: state.scores.enemy
+      },
+      phase: state.phase,
+      winner: state.winner,
+      logLengthBefore: state.actionLog.length
+    });
+  }
+
   function moveUnit(state, unitId, destX, destY) {
     if (state.phase !== "combat") throw new Error("Cannot move outside combat phase");
     var unit = getUnitById(state, unitId);
@@ -1892,14 +1938,14 @@
       throw new Error("Destination (" + destX + "," + destY + ") is not reachable by " + unitId);
     }
 
+    pushUndoSnapshot(state, "move", unit.unitId);
+
     var prevX = unit.x;
     var prevY = unit.y;
-    var prevFacing = unit.facing;
-    var logLenBefore = state.actionLog.length;
 
     unit.x = destX;
     unit.y = destY;
-    if (destX !== prevX) unit.facing = destX > prevX ? 1 : -1;
+    unit.facing = getTeamFacing(unit.team);
     unit.hasMoved = true;
 
     state.actionLog.push({
@@ -1913,19 +1959,6 @@
       toY: destY
     });
 
-    // Save Undo Move snapshot ONLY if unit has not yet acted this turn
-    if (!unit.hasActed) {
-      state.undoSnapshot = {
-        unitId: unit.unitId,
-        prevX: prevX,
-        prevY: prevY,
-        prevFacing: prevFacing,
-        logLengthBeforeMove: logLenBefore
-      };
-    } else {
-      state.undoSnapshot = null;
-    }
-
     return {
       unitId: unit.unitId,
       fromX: prevX,
@@ -1936,32 +1969,51 @@
     };
   }
 
-  function canUndoMove(state, unitId) {
-    if (state.phase !== "combat" || !state.undoSnapshot) return false;
-    if (unitId && state.undoSnapshot.unitId !== unitId) return false;
-    var unit = getUnitById(state, state.undoSnapshot.unitId);
-    if (!unit || unit.team !== state.activeTeam || unit.state !== "alive") return false;
-    return unit.hasMoved && !unit.hasActed;
+  function getUndoDepth(state) {
+    if (!state || state.phase !== "combat" || !Array.isArray(state.undoStack)) return 0;
+    return state.undoStack.length;
   }
 
-  function undoMove(state, unitId) {
-    if (!canUndoMove(state, unitId)) {
-      throw new Error("No undoable move available");
+  function canUndo(state, unitId) {
+    if (!state || state.phase !== "combat" || !Array.isArray(state.undoStack) || state.undoStack.length === 0) {
+      return false;
     }
-    var snap = state.undoSnapshot;
-    var unit = getUnitById(state, snap.unitId);
-    unit.x = snap.prevX;
-    unit.y = snap.prevY;
-    unit.facing = snap.prevFacing;
-    unit.hasMoved = false;
-    state.actionLog.length = snap.logLengthBeforeMove;
-    state.undoSnapshot = null;
+    var top = state.undoStack[state.undoStack.length - 1];
+    if (unitId && top.unitId !== unitId) return false;
+    return true;
+  }
+
+  function undo(state, unitId) {
+    if (!canUndo(state, unitId)) {
+      throw new Error("No undoable action available");
+    }
+    var snap = state.undoStack.pop();
+    if (state.units.length === snap.units.length) {
+      for (var i = 0; i < snap.units.length; i++) {
+        Object.assign(state.units[i], cloneUnit(snap.units[i]));
+      }
+    } else {
+      state.units = snap.units.map(cloneUnit);
+    }
+    state.scores.player = snap.scores.player;
+    state.scores.enemy = snap.scores.enemy;
+    state.phase = snap.phase;
+    state.winner = snap.winner;
+    state.actionLog.length = snap.logLengthBefore;
+
+    var restored = getUnitById(state, snap.unitId);
     return {
-      unitId: unit.unitId,
-      restoredX: unit.x,
-      restoredY: unit.y
+      unitId: snap.unitId,
+      actionType: snap.actionType,
+      remainingUndos: state.undoStack.length,
+      restoredX: restored ? restored.x : -1,
+      restoredY: restored ? restored.y : -1
     };
   }
+
+  // Backward-compatible aliases
+  var canUndoMove = canUndo;
+  var undoMove = undo;
 
   function executeSkill(state, unitId, skillId, targetSpec) {
     if (state.phase !== "combat") throw new Error("Cannot act outside combat phase");
@@ -1975,8 +2027,7 @@
       throw new Error("Illegal skill execution (" + skillId + "): " + preview.reason);
     }
 
-    // Any executed action locks Undo Move
-    state.undoSnapshot = null;
+    pushUndoSnapshot(state, "skill", caster.unitId);
 
     var sk = preview.skill;
     caster.en = Math.max(0, caster.en - sk.cost);
@@ -2007,10 +2058,8 @@
 
     // 1. Ghost Stride (pure movement action)
     if (sk.shape === "stride") {
-      var prevX = caster.x;
       caster.x = preview.moveTo.x;
       caster.y = preview.moveTo.y;
-      if (caster.x !== prevX) caster.facing = caster.x > prevX ? 1 : -1;
       outcome.movedTo = { x: caster.x, y: caster.y };
       logEntry.x = caster.x;
       logEntry.y = caster.y;
@@ -2022,7 +2071,6 @@
     if (sk.shape === "self") {
       if (sk.defUpPct) applyStatus(caster, "defUp", { turns: sk.defUpTurns, pct: sk.defUpPct });
       if (sk.pushImmunityTurns) applyStatus(caster, "pushImmunity", { turns: sk.pushImmunityTurns });
-      if (sk.boneThornsPct) applyStatus(caster, "boneThorns", { turns: sk.boneThornsTurns, pct: sk.boneThornsPct });
       outcome.buffedUnitId = caster.unitId;
       logEntry.x = caster.x;
       logEntry.y = caster.y;
@@ -2033,7 +2081,6 @@
     // 3. Ally Buffs (Dark Empowerment, Rite of Frenzy)
     if (sk.shape === "ally_range") {
       var ally = getUnitById(state, preview.allyTargetId);
-      if (ally.x !== caster.x) caster.facing = ally.x > caster.x ? 1 : -1;
       if (sk.cleanseDebuffs) cleanseDebuffs(ally);
       if (sk.grantEn) ally.en = Math.min(ally.maxEn, ally.en + sk.grantEn);
       if (sk.atkUpPct) applyStatus(ally, "atkUp", { turns: sk.atkUpTurns, pct: sk.atkUpPct });
@@ -2049,7 +2096,6 @@
     // 4. Instant Revive (Necrotic Surge)
     if (sk.shape === "gravestone_range") {
       var grave = getUnitById(state, preview.reviveTargetId);
-      if (grave.x !== caster.x) caster.facing = grave.x > caster.x ? 1 : -1;
       grave.state = "alive";
       grave.hp = grave.maxHp;
       grave.en = Math.floor((grave.maxEn * sk.reviveEnPct) / 100);
@@ -2067,34 +2113,26 @@
 
     // 5. Dash + Melee movement step before strike
     if (sk.shape === "dash_melee" && preview.dashTo) {
-      var origX = caster.x;
       caster.x = preview.dashTo.x;
       caster.y = preview.dashTo.y;
-      if (caster.x !== origX) caster.facing = caster.x > origX ? 1 : -1;
       outcome.movedTo = { x: caster.x, y: caster.y };
       logEntry.dashX = caster.x;
       logEntry.dashY = caster.y;
     }
 
     if (preview.dir) logEntry.dir = preview.dir;
+    if (preview.tiles) outcome.tiles = preview.tiles.slice();
 
-    // 6. Resolve Attack Hits (including Lethal Push Order, Collision Damage, Statuses, Bone Thorns)
-    var totalReflected = 0;
-
+    // 6. Resolve Attack Hits (including Lethal Push Order, Collision Damage, Statuses)
     for (var hi = 0; hi < preview.hits.length; hi++) {
       var hp = preview.hits[hi];
       var target = getUnitById(state, hp.targetUnitId);
-      if (target.x !== caster.x) caster.facing = target.x > caster.x ? 1 : -1;
 
       if (preview.hits.length === 1 && !preview.dir) {
         logEntry.targetUnitId = target.unitId;
         logEntry.x = target.x;
         logEntry.y = target.y;
       }
-
-      // Check Thorns before damage/death clears target statuses
-      var thornsDmg = hp.reflectedDmg;
-      totalReflected += thornsDmg;
 
       // Apply initial strike damage (do NOT turn into gravestone yet if push exists!)
       target.hp = Math.max(0, target.hp - hp.damage);
@@ -2147,7 +2185,7 @@
         push: pushResult,
         targetDied: targetDied,
         blockerDied: Boolean(pushResult && pushResult.blocker && getUnitById(state, pushResult.blocker.unitId).state === "gravestone"),
-        reflectedDmg: thornsDmg
+        reflectedDmg: 0
       });
     }
 
@@ -2161,16 +2199,6 @@
       outcome.bonusEssence = preview.bonusEssence;
     }
 
-    // 8. Apply accumulated Bone Thorns reflection to caster
-    if (totalReflected > 0) {
-      caster.hp = Math.max(0, caster.hp - totalReflected);
-      outcome.casterReflectedDmg = totalReflected;
-      if (caster.hp <= 0) {
-        convertToGravestone(caster);
-        outcome.casterDied = true;
-      }
-    }
-
     state.actionLog.push(logEntry);
     outcome.winner = checkVictory(state);
     return outcome;
@@ -2182,7 +2210,7 @@
     if (!unit || unit.state !== "alive" || unit.team !== state.activeTeam) {
       throw new Error("Invalid wait unit: " + unitId);
     }
-    state.undoSnapshot = null;
+    pushUndoSnapshot(state, "wait", unit.unitId);
     unit.hasMoved = true;
     unit.hasActed = true;
     return unit;
@@ -2316,7 +2344,7 @@
       throw new Error("Cannot end turn when battle phase is " + state.phase);
     }
 
-    state.undoSnapshot = null;
+    state.undoStack = [];
 
     var endingTeam = state.activeTeam;
     var endingRound = state.round;
@@ -2474,6 +2502,8 @@
     isInDeployZone: isInDeployZone,
     getFrontCleaveTiles: getFrontCleaveTiles,
     getCrossAoETiles: getCrossAoETiles,
+    getTeamFacing: getTeamFacing,
+    isStrikingFromBehind: isStrikingFromBehind,
 
     // Stats & Statuses
     getEffectiveAtk: getEffectiveAtk,
@@ -2503,6 +2533,9 @@
 
     // Actions & Turn Loop
     moveUnit: moveUnit,
+    getUndoDepth: getUndoDepth,
+    canUndo: canUndo,
+    undo: undo,
     canUndoMove: canUndoMove,
     undoMove: undoMove,
     executeSkill: executeSkill,

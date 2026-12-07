@@ -12,40 +12,40 @@ const Web3 = require("../web3.min.js");
 // all skill roll indices, and Lv 1 / 10 / 20 / 25 clamping)
 // ============================================================================
 const SOLIDITY_PARITY_VECTORS = [
-  { dna: "1000000000000000", classId: 2, traitId: 2,  coreSkill: 0, tacticalSkill: 0, sigSkill: 0, lv1: [61, 8, 7, 100, 5],  lv10: [90, 14, 12, 133, 5],  lv20: [122, 20, 18, 170, 5] },
-  { dna: "1000000000000100", classId: 2, traitId: 10, coreSkill: 1, tacticalSkill: 2, sigSkill: 1, lv1: [66, 8, 7, 112, 5],  lv10: [97, 13, 12, 149, 5],  lv20: [133, 19, 18, 191, 5] },
-  { dna: "1000000000000200", classId: 0, traitId: 11, coreSkill: 0, tacticalSkill: 2, sigSkill: 0, lv1: [56, 11, 5, 90, 7],  lv10: [80, 18, 8, 119, 7],   lv20: [107, 26, 12, 151, 7] },
-  { dna: "1000000000000300", classId: 0, traitId: 1,  coreSkill: 1, tacticalSkill: 0, sigSkill: 1, lv1: [54, 12, 5, 90, 7],  lv10: [77, 21, 8, 118, 7],   lv20: [103, 30, 12, 150, 7] },
-  { dna: "1000000000000400", classId: 1, traitId: 3,  coreSkill: 1, tacticalSkill: 0, sigSkill: 0, lv1: [90, 6, 10, 79, 5],  lv10: [136, 9, 18, 100, 5],  lv20: [187, 13, 27, 125, 5] },
-  { dna: "1000000000000500", classId: 1, traitId: 4,  coreSkill: 1, tacticalSkill: 1, sigSkill: 0, lv1: [80, 5, 10, 80, 5],  lv10: [121, 8, 18, 102, 5],  lv20: [166, 12, 27, 127, 5] },
-  { dna: "1000000000000600", classId: 1, traitId: 9,  coreSkill: 0, tacticalSkill: 2, sigSkill: 0, lv1: [76, 6, 9, 94, 5],   lv10: [115, 9, 16, 119, 5],  lv20: [158, 14, 25, 148, 5] },
-  { dna: "1000000000000800", classId: 1, traitId: 6,  coreSkill: 1, tacticalSkill: 1, sigSkill: 0, lv1: [95, 6, 9, 79, 5],   lv10: [143, 9, 17, 100, 5],  lv20: [197, 14, 25, 125, 5] },
-  { dna: "1000000000000900", classId: 1, traitId: 8,  coreSkill: 1, tacticalSkill: 0, sigSkill: 1, lv1: [96, 6, 9, 86, 5],   lv10: [145, 9, 16, 109, 5],  lv20: [199, 13, 24, 135, 5] },
-  { dna: "1000000000001000", classId: 1, traitId: 0,  coreSkill: 1, tacticalSkill: 2, sigSkill: 1, lv1: [80, 6, 9, 80, 5],   lv10: [120, 9, 16, 102, 5],  lv20: [165, 14, 24, 127, 5] },
-  { dna: "1000000000001100", classId: 0, traitId: 7,  coreSkill: 0, tacticalSkill: 2, sigSkill: 0, lv1: [56, 11, 4, 87, 7],  lv10: [80, 19, 7, 115, 7],   lv20: [107, 27, 11, 146, 7] },
-  { dna: "1000000000001300", classId: 1, traitId: 5,  coreSkill: 1, tacticalSkill: 2, sigSkill: 1, lv1: [74, 6, 9, 88, 5],   lv10: [111, 10, 17, 112, 5], lv20: [153, 14, 25, 139, 5] }
+  { dna: "1000000000000000", classId: 2, traitId: 2,  coreSkill: 0, tacticalSkill: 0, sigSkill: 0, lv1: [48, 8, 5, 90, 5],   lv10: [68, 14, 8, 118, 5],  lv20: [92, 20, 12, 150, 5] },
+  { dna: "1000000000000100", classId: 2, traitId: 10, coreSkill: 1, tacticalSkill: 2, sigSkill: 1, lv1: [52, 8, 5, 100, 5],  lv10: [74, 13, 8, 132, 5],  lv20: [99, 19, 12, 168, 5] },
+  { dna: "1000000000000200", classId: 0, traitId: 11, coreSkill: 0, tacticalSkill: 2, sigSkill: 0, lv1: [56, 11, 5, 90, 7],  lv10: [80, 18, 8, 119, 7],  lv20: [107, 26, 12, 151, 7] },
+  { dna: "1000000000000300", classId: 0, traitId: 1,  coreSkill: 1, tacticalSkill: 0, sigSkill: 1, lv1: [54, 12, 5, 90, 7],  lv10: [77, 21, 8, 118, 7],  lv20: [103, 30, 12, 150, 7] },
+  { dna: "1000000000000400", classId: 1, traitId: 3,  coreSkill: 1, tacticalSkill: 0, sigSkill: 0, lv1: [90, 6, 10, 82, 5],  lv10: [136, 9, 18, 108, 5], lv20: [187, 13, 27, 137, 5] },
+  { dna: "1000000000000500", classId: 1, traitId: 4,  coreSkill: 1, tacticalSkill: 1, sigSkill: 0, lv1: [80, 5, 10, 83, 5],  lv10: [121, 8, 18, 110, 5], lv20: [166, 12, 27, 140, 5] },
+  { dna: "1000000000000600", classId: 1, traitId: 9,  coreSkill: 0, tacticalSkill: 2, sigSkill: 0, lv1: [76, 6, 9, 98, 5],   lv10: [115, 9, 16, 129, 5], lv20: [158, 14, 25, 163, 5] },
+  { dna: "1000000000000800", classId: 1, traitId: 6,  coreSkill: 1, tacticalSkill: 1, sigSkill: 0, lv1: [95, 6, 9, 82, 5],   lv10: [143, 9, 17, 108, 5], lv20: [197, 14, 25, 137, 5] },
+  { dna: "1000000000000900", classId: 1, traitId: 8,  coreSkill: 1, tacticalSkill: 0, sigSkill: 1, lv1: [96, 6, 9, 89, 5],   lv10: [145, 9, 16, 117, 5], lv20: [199, 13, 24, 149, 5] },
+  { dna: "1000000000001000", classId: 1, traitId: 0,  coreSkill: 1, tacticalSkill: 2, sigSkill: 1, lv1: [80, 6, 9, 83, 5],   lv10: [120, 9, 16, 110, 5], lv20: [165, 14, 24, 140, 5] },
+  { dna: "1000000000001100", classId: 0, traitId: 7,  coreSkill: 0, tacticalSkill: 2, sigSkill: 0, lv1: [56, 11, 4, 87, 7],  lv10: [80, 19, 7, 115, 7],  lv20: [107, 27, 11, 146, 7] },
+  { dna: "1000000000001300", classId: 1, traitId: 5,  coreSkill: 1, tacticalSkill: 2, sigSkill: 1, lv1: [74, 6, 9, 91, 5],   lv10: [111, 10, 17, 120, 5], lv20: [153, 14, 25, 153, 5] }
 ];
 
 const SEEDED_PRESET_VECTORS = [
   { dna: "1123456789011200", cls: "Tank",    trait: "Ossified",  skills: ["Bone Slam", "Battering Ram", "Crypt Bulwark"] },
   { dna: "2345678912341000", cls: "Tank",    trait: "Putrid",    skills: ["Shove Strike", "Battering Ram", "Crypt Bulwark"] },
-  { dna: "3456789123451400", cls: "Scout",   trait: "Restless",  skills: ["Marrow Pierce", "Ghost Stride", "Execution Lunge"] },
-  { dna: "4567891234561400", cls: "Scout",   trait: "Ravenous",  skills: ["Marrow Pierce", "Reaping Arc", "Execution Lunge"] },
+  { dna: "3456789123451400", cls: "Scout",   trait: "Restless",  skills: ["Marrow Pierce", "Ghost Stride", "Backstab Lunge"] },
+  { dna: "4567891234561400", cls: "Scout",   trait: "Ravenous",  skills: ["Marrow Pierce", "Reaping Arc", "Backstab Lunge"] },
   { dna: "5678912345671700", cls: "Support", trait: "Putrid",    skills: ["Cursed Sweep", "Plague Miasma", "Necrotic Surge"] },
   { dna: "6789123456782100", cls: "Tank",    trait: "Ossified",  skills: ["Bone Slam", "Grave Anchor", "Colossus Punt"] },
   { dna: "7891234567894200", cls: "Tank",    trait: "Hulking",   skills: ["Shove Strike", "Battering Ram", "Colossus Punt"] },
   { dna: "8912345678912600", cls: "Scout",   trait: "Vicious",   skills: ["Rotting Slash", "Reaping Arc", "Soul Siphon"] },
-  { dna: "9123456789124300", cls: "Support", trait: "Restless",  skills: ["Wither Touch", "Dark Empowerment", "Necrotic Surge"] },
-  { dna: "1928374655642800", cls: "Support", trait: "Spectral",  skills: ["Cursed Sweep", "Enervate Cleave", "Rite of Frenzy"] },
+  { dna: "9123456789124300", cls: "Support", trait: "Restless",  skills: ["Withering Touch", "Dark Empowerment", "Necrotic Surge"] },
+  { dna: "1928374655642800", cls: "Support", trait: "Spectral",  skills: ["Cursed Sweep", "Enervating Cleave", "Rite of Frenzy"] },
   { dna: "2837465564735900", cls: "Tank",    trait: "Putrid",    skills: ["Shove Strike", "Mire Stomp", "Colossus Punt"] },
   { dna: "3746556473821200", cls: "Scout",   trait: "Frenzied",  skills: ["Marrow Pierce", "Reaping Arc", "Soul Siphon"] },
-  { dna: "4655647382914800", cls: "Scout",   trait: "Frenzied",  skills: ["Marrow Pierce", "Reaping Arc", "Execution Lunge"] },
-  { dna: "5564738291191600", cls: "Support", trait: "Spectral",  skills: ["Wither Touch", "Plague Miasma", "Necrotic Surge"] },
-  { dna: "6473829119134200", cls: "Support", trait: "Restless",  skills: ["Cursed Sweep", "Enervate Cleave", "Rite of Frenzy"] },
+  { dna: "4655647382914800", cls: "Scout",   trait: "Frenzied",  skills: ["Marrow Pierce", "Reaping Arc", "Backstab Lunge"] },
+  { dna: "5564738291191600", cls: "Support", trait: "Spectral",  skills: ["Withering Touch", "Plague Miasma", "Necrotic Surge"] },
+  { dna: "6473829119134200", cls: "Support", trait: "Restless",  skills: ["Cursed Sweep", "Enervating Cleave", "Rite of Frenzy"] },
   { dna: "7382911928377200", cls: "Tank",    trait: "Petrified", skills: ["Shove Strike", "Grave Anchor", "Crypt Bulwark"] },
   { dna: "8291192837462700", cls: "Tank",    trait: "Hulking",   skills: ["Bone Slam", "Grave Anchor", "Colossus Punt"] },
   { dna: "9119283746556100", cls: "Scout",   trait: "Frenzied",  skills: ["Marrow Pierce", "Ghoul Rush", "Soul Siphon"] },
-  { dna: "1357924680248900", cls: "Scout",   trait: "Vicious",   skills: ["Marrow Pierce", "Ghoul Rush", "Execution Lunge"] },
+  { dna: "1357924680248900", cls: "Scout",   trait: "Vicious",   skills: ["Marrow Pierce", "Ghoul Rush", "Backstab Lunge"] },
   { dna: "2468013579132700", cls: "Support", trait: "Spectral",  skills: ["Cursed Sweep", "Dark Empowerment", "Necrotic Surge"] }
 ];
 
@@ -161,12 +161,16 @@ test("catalog integrity: 21 class skills + Basic Attack, 12 ++/+ traits, and XP 
 // 2. Map Geometry, Soul Wells & BFS / Dash Pathing
 // ============================================================================
 
-test("19x13 map geometry & 3 Soul Wells ((7,2), (9,6), (11,10)) have 12-tile non-overlapping diamond zones", () => {
-  assert.equal(BE.GRID_WIDTH, 19);
+test("21x13 map geometry & 3 Soul Wells ((8,2), (10,6), (12,10)) have 12-tile non-overlapping diamond zones", () => {
+  assert.equal(BE.GRID_WIDTH, 21);
   assert.equal(BE.GRID_HEIGHT, 13);
+  assert.equal(BE.PLAYER_DEPLOY_ZONE.minX, 0);
+  assert.equal(BE.PLAYER_DEPLOY_ZONE.maxX, 2);
+  assert.equal(BE.ENEMY_DEPLOY_ZONE.minX, 18);
+  assert.equal(BE.ENEMY_DEPLOY_ZONE.maxX, 20);
   assert.equal(BE.SOUL_WELLS.length, 3);
 
-  const expectedCenters = [[7, 2], [9, 6], [11, 10]];
+  const expectedCenters = [[8, 2], [10, 6], [12, 10]];
   const seenZoneTiles = new Set();
 
   for (let i = 0; i < 3; i++) {
@@ -200,13 +204,13 @@ test("19x13 map geometry & 3 Soul Wells ((7,2), (9,6), (11,10)) have 12-tile non
 test("BFS pathing respects allied pass-through, impassable Well centers, enemy/grave blocking, and Ghost Stride / Dash lines", () => {
   const state = makeTestState(
     [
-      { unitId: "P1", classId: 0, mov: 7, maxHp: 80, atk: 15, def: 8, maxEn: 100, en: 100, x: 7, y: 6, skillIds: ["marrow_pierce", "ghost_stride", "execution_lunge"] },
-      { unitId: "P2", classId: 1, mov: 5, maxHp: 120, atk: 10, def: 15, maxEn: 100, x: 8, y: 6 }, // living ally
-      { unitId: "P3", classId: 1, mov: 5, maxHp: 120, atk: 10, def: 15, maxEn: 100, x: 7, y: 5, state: "gravestone", respawnTimer: 2 } // allied grave
+      { unitId: "P1", classId: 0, mov: 7, maxHp: 80, atk: 15, def: 8, maxEn: 100, en: 100, x: 8, y: 6, skillIds: ["marrow_pierce", "ghost_stride", "backstab_lunge"] },
+      { unitId: "P2", classId: 1, mov: 5, maxHp: 120, atk: 10, def: 15, maxEn: 100, x: 9, y: 6 }, // living ally
+      { unitId: "P3", classId: 1, mov: 5, maxHp: 120, atk: 10, def: 15, maxEn: 100, x: 8, y: 5, state: "gravestone", respawnTimer: 2 } // allied grave
     ],
     [
-      { unitId: "E1", classId: 1, mov: 5, maxHp: 120, atk: 10, def: 15, maxEn: 100, x: 6, y: 6 }, // living enemy
-      { unitId: "E2", classId: 1, mov: 5, maxHp: 120, atk: 10, def: 15, maxEn: 100, x: 7, y: 7, state: "gravestone", respawnTimer: 2 } // enemy grave
+      { unitId: "E1", classId: 1, mov: 5, maxHp: 120, atk: 10, def: 15, maxEn: 100, x: 7, y: 6 }, // living enemy
+      { unitId: "E2", classId: 1, mov: 5, maxHp: 120, atk: 10, def: 15, maxEn: 100, x: 8, y: 7, state: "gravestone", respawnTimer: 2 } // enemy grave
     ]
   );
 
@@ -214,17 +218,17 @@ test("BFS pathing respects allied pass-through, impassable Well centers, enemy/g
   const reach = BE.getReachableTiles(state, p1, { maxDist: 2 });
   const has = (x, y) => reach.some((t) => t.x === x && t.y === y);
 
-  // Can pass through allied gravestone (7,5) to reach (7,4), but cannot land on (7,5)
-  assert.equal(has(7, 5), false, "Cannot end movement on allied gravestone");
-  assert.equal(has(7, 4), true, "Can pass through allied gravestone to reach tile behind it");
-  // Cannot land on living ally (8,6) or impassable Center Well (9,6)
-  assert.equal(has(8, 6), false, "Cannot end movement on living ally");
-  assert.equal(has(9, 6), false, "Cannot enter impassable Center Well (9,6)");
-  // Can pass through living ally (8,6) to reach (8,5)
-  assert.equal(has(8, 5), true, "Can pass through living ally");
-  // Blocked by living enemy (6,6) and enemy gravestone (7,7) at distance 2 straight through them
-  assert.equal(has(5, 6), false, "Cannot pass through living enemy at (6,6)");
-  assert.equal(has(7, 8), false, "Cannot pass through enemy gravestone at (7,7)");
+  // Can pass through allied gravestone (8,5) to reach (8,4), but cannot land on (8,5)
+  assert.equal(has(8, 5), false, "Cannot end movement on allied gravestone");
+  assert.equal(has(8, 4), true, "Can pass through allied gravestone to reach tile behind it");
+  // Cannot land on living ally (9,6) or impassable Center Well (10,6)
+  assert.equal(has(9, 6), false, "Cannot end movement on living ally");
+  assert.equal(has(10, 6), false, "Cannot enter impassable Center Well (10,6)");
+  // Can pass through living ally (9,6) to reach (9,5)
+  assert.equal(has(9, 5), true, "Can pass through living ally");
+  // Blocked by living enemy (7,6) and enemy gravestone (8,7) at distance 2 straight through them
+  assert.equal(has(6, 6), false, "Cannot pass through living enemy at (7,6)");
+  assert.equal(has(8, 8), false, "Cannot pass through enemy gravestone at (8,7)");
 
   // Snare blocks normal movement (MOV=0), but Ghost Stride still allows passing through enemies (not Well center)!
   BE.applyStatus(p1, "snare", { turns: 1 });
@@ -232,21 +236,21 @@ test("BFS pathing respects allied pass-through, impassable Well centers, enemy/g
   assert.equal(BE.getReachableTiles(state, p1).length, 0);
 
   const strideTargets = BE.getValidSkillTargets(state, p1, "ghost_stride");
-  assert.ok(strideTargets.some((t) => t.x === 5 && t.y === 6), "Ghost Stride passes through enemy at (6,6) even while Snared");
-  assert.ok(!strideTargets.some((t) => t.x === 9 && t.y === 6), "Ghost Stride cannot land on impassable Well center");
+  assert.ok(strideTargets.some((t) => t.x === 6 && t.y === 6), "Ghost Stride passes through enemy at (7,6) even while Snared");
+  assert.ok(!strideTargets.some((t) => t.x === 10 && t.y === 6), "Ghost Stride cannot land on impassable Well center");
 
   // Linear Dash (Execution Lunge, dash 2) passes through allies, stops before enemies/Well centers
   const dashTiles = BE.getDashLineTiles(state, p1, 2);
-  assert.ok(dashTiles.some((t) => t.x === 7 && t.y === 4), "Dash passes through allied gravestone at (7,5)");
-  assert.ok(!dashTiles.some((t) => t.x === 9 && t.y === 6), "Dash blocked by Well center (9,6)");
-  assert.ok(!dashTiles.some((t) => t.x === 5 && t.y === 6), "Dash blocked by enemy at (6,6)");
+  assert.ok(dashTiles.some((t) => t.x === 8 && t.y === 4), "Dash passes through allied gravestone at (8,5)");
+  assert.ok(!dashTiles.some((t) => t.x === 10 && t.y === 6), "Dash blocked by Well center (10,6)");
+  assert.ok(!dashTiles.some((t) => t.x === 6 && t.y === 6), "Dash blocked by enemy at (7,6)");
 });
 
 // ============================================================================
 // 3. Hyperbolic Combat Math (K = 25), Skills & Status Effects
 // ============================================================================
 
-test("K=25 hyperbolic damage, Vulnerable (+30%), Marrow Pierce DEF ignore, Rotting Slash isolation, Execution Lunge, and Bone Thorns", () => {
+test("K=25 hyperbolic damage, Vulnerable (+30%), Marrow Pierce DEF ignore, Rotting Slash isolation, Backstab Lunge (280%/400% behind), and locked team facing", () => {
   // Direct formula checks: floor(ATK * pct * 25 / (100 * (25 + DEF)))
   assert.equal(BE.calculateDamage(20, 200, 25, false), 20); // 20*200*25 / (100*50) = 20
   assert.equal(BE.calculateDamage(20, 200, 25, true), 26);  // floor(20 * 130 / 100) = 26
@@ -254,8 +258,8 @@ test("K=25 hyperbolic damage, Vulnerable (+30%), Marrow Pierce DEF ignore, Rotti
 
   const state = makeTestState(
     [
-      { unitId: "S1", classId: 0, maxHp: 100, atk: 20, def: 10, maxEn: 150, en: 150, x: 4, y: 6, skillIds: ["rotting_slash", "ghoul_rush", "execution_lunge"] },
-      { unitId: "S2", classId: 0, maxHp: 100, atk: 20, def: 10, maxEn: 150, en: 150, x: 4, y: 5, skillIds: ["marrow_pierce", "reaping_arc", "soul_siphon"] }
+      { unitId: "S1", classId: 0, maxHp: 100, atk: 20, def: 10, maxEn: 150, en: 150, x: 4, y: 6, skillIds: ["rotting_slash", "ghoul_rush", "backstab_lunge"] },
+      { unitId: "S2", classId: 0, maxHp: 100, atk: 20, def: 10, maxEn: 150, en: 150, x: 6, y: 8, skillIds: ["marrow_pierce", "reaping_arc", "backstab_lunge"] }
     ],
     [
       { unitId: "T1", classId: 1, maxHp: 160, hp: 160, atk: 12, def: 20, maxEn: 120, en: 100, x: 5, y: 6, skillIds: ["bone_slam", "battering_ram", "crypt_bulwark"] }
@@ -268,28 +272,64 @@ test("K=25 hyperbolic damage, Vulnerable (+30%), Marrow Pierce DEF ignore, Rotti
   assert.equal(pIso.hits[0].damage, BE.calculateDamage(20, 230, 20, false));
 
   // Marrow Pierce ignores 50% DEF (20 -> 10)
-  const pPierce = BE.previewSkill(state, "S2", "marrow_pierce", { targetUnitId: "T1", fromX: 5, fromY: 5 }, { fromX: 5, fromY: 5 });
+  const pPierce = BE.previewSkill(state, "S2", "marrow_pierce", { targetUnitId: "T1" }, { fromX: 5, fromY: 5 });
   assert.equal(pPierce.hits[0].damage, BE.calculateDamage(20, 180, 10, false));
 
-  // Vulnerable + Bone Thorns reflection
+  // Vulnerable (+30%) damage amplification & zero reflected damage
   const t1 = BE.getUnitById(state, "T1");
   BE.applyStatus(t1, "vulnerable", { turns: 2, pct: 30 });
-  BE.applyStatus(t1, "boneThorns", { turns: 2, pct: 25 });
   const res = BE.executeSkill(state, "S1", "rotting_slash", { targetUnitId: "T1" });
   const expectedDmg = BE.calculateDamage(20, 230, 20, true);
   assert.equal(res.hits[0].damage, expectedDmg);
-  assert.equal(res.casterReflectedDmg, Math.floor((expectedDmg * 25) / 100));
-  assert.equal(BE.getUnitById(state, "S1").hp, 100 - res.casterReflectedDmg);
+  assert.equal(res.casterReflectedDmg, 0);
+  assert.equal(BE.getUnitById(state, "S1").hp, 100);
 
-  // Execution Lunge < 50% HP triggers 440% multiplier
-  t1.hp = 79; // 79 < 80 (50% of 160)
-  BE.getUnitById(state, "S1").hasActed = false;
-  BE.getUnitById(state, "S1").en = 100;
-  const pExec = BE.previewSkill(state, "S1", "execution_lunge", { targetUnitId: "T1", dashTo: { x: 4, y: 6 } });
-  assert.equal(pExec.hits[0].multiplier, 440);
+  // Backstab Lunge from FRONT of enemy T1 at (5,6): Player S1 at (4,6) -> 280% base (NOT behind)
+  const s1 = BE.getUnitById(state, "S1");
+  s1.hasActed = false;
+  s1.en = 100;
+  const pFront = BE.previewSkill(state, "S1", "backstab_lunge", { targetUnitId: "T1", dashTo: { x: 4, y: 6 } });
+  assert.equal(pFront.hits[0].multiplier, 280);
+  assert.equal(pFront.hits[0].bonusCondition, null);
+
+  // Backstab Lunge from BEHIND enemy T1 at (5,6): enemy faces LEFT (-1), so behind is (6,6) (closer to enemy deploy zone)
+  // S2 starts at (6,8), lunges North 2 tiles to (6,6) -> strikes (5,6) from behind for 400% ATK!
+  const pBack = BE.previewSkill(state, "S2", "backstab_lunge", { targetUnitId: "T1" });
+  assert.deepEqual(pBack.dashTo, { x: 6, y: 6 });
+  assert.equal(pBack.hits[0].multiplier, 400);
+  assert.equal(pBack.hits[0].bonusCondition, "backstab");
+
+  // Team facing remains strictly locked (Player = +1 right, Enemy = -1 left) even after moving West/East
+  BE.moveUnit(state, "S1", 2, 6);
+  assert.equal(s1.facing, 1, "Player unit must always face right (+1)");
+  assert.equal(t1.facing, -1, "Enemy unit must always face left (-1)");
+
+  // Mirror check: behind a Player unit at (2,6) is (1,6) (left side, closer to player deploy zone)
+  assert.equal(BE.isStrikingFromBehind(1, 6, s1), true);
+  assert.equal(BE.isStrikingFromBehind(3, 6, s1), false);
 });
 
-test("Support & Tank utility skills: Dark Empowerment, Rite of Frenzy cleanse, Plague Miasma, Enervate Cleave, Mire Stomp, Grave Anchor, Crypt Bulwark", () => {
+test("Support & Tank utility skills: Dark Empowerment, Rite of Frenzy cleanse, Plague Miasma, Enervating Cleave, 4-tile triangle cleave, Mire Stomp, Grave Anchor, Crypt Bulwark", () => {
+  assert.equal(BE.SKILLS.wither_touch.name, "Withering Touch");
+  assert.equal(BE.SKILLS.enervate_cleave.name, "Enervating Cleave");
+
+  // Verify 4-tile forward-triangle cleave geometry (front 3 tiles + 2 tiles straight ahead)
+  const eastCleave = BE.getFrontCleaveTiles(6, 5, "E");
+  assert.equal(eastCleave.length, 4);
+  assert.deepEqual(eastCleave, [
+    { x: 7, y: 5 },
+    { x: 7, y: 6 },
+    { x: 7, y: 4 },
+    { x: 8, y: 5 }
+  ]);
+  const northCleave = BE.getFrontCleaveTiles(6, 5, "N");
+  assert.deepEqual(northCleave, [
+    { x: 6, y: 4 },
+    { x: 7, y: 4 },
+    { x: 5, y: 4 },
+    { x: 6, y: 3 }
+  ]);
+
   const state = makeTestState(
     [
       { unitId: "SUP1", classId: 2, maxHp: 120, atk: 12, def: 12, maxEn: 160, en: 160, x: 5, y: 6, skillIds: ["wither_touch", "dark_empowerment", "rite_of_frenzy"] },
@@ -300,7 +340,8 @@ test("Support & Tank utility skills: Dark Empowerment, Rite of Frenzy cleanse, P
     ],
     [
       { unitId: "E1", classId: 1, maxHp: 160, atk: 12, def: 16, maxEn: 120, en: 80, x: 7, y: 5 },
-      { unitId: "E2", classId: 0, maxHp: 100, atk: 18, def: 8, maxEn: 120, en: 80, x: 7, y: 6 }
+      { unitId: "E2", classId: 0, maxHp: 100, atk: 18, def: 8, maxEn: 120, en: 80, x: 7, y: 6 },
+      { unitId: "E3", classId: 2, maxHp: 100, atk: 14, def: 8, maxEn: 120, en: 80, x: 8, y: 5 }
     ]
   );
 
@@ -322,25 +363,29 @@ test("Support & Tank utility skills: Dark Empowerment, Rite of Frenzy cleanse, P
   assert.equal(BE.getEffectiveMov(sct), 8);
   assert.equal(sct.statuses.atkUp.pct, 35);
 
-  // Plague Miasma 3-tile cleave East from (6,5) hits E1 (7,5) and E2 (7,6) -> Vulnerable + Soul Drain
+  // Plague Miasma 4-tile forward-triangle cleave East from (6,5) hits E1 (7,5), E2 (7,6), and E3 (8,5) -> Vulnerable + Soul Drain
   const pmRes = BE.executeSkill(state, "SUP2", "plague_miasma", { dir: "E" });
-  assert.equal(pmRes.hits.length, 2);
+  assert.equal(pmRes.hits.length, 3);
+  assert.equal(pmRes.tiles.length, 4);
   assert.ok(BE.getUnitById(state, "E1").statuses.vulnerable);
   assert.ok(BE.getUnitById(state, "E1").statuses.soulDrain);
   assert.ok(BE.getUnitById(state, "E2").statuses.vulnerable);
+  assert.ok(BE.getUnitById(state, "E3").statuses.vulnerable);
+  assert.ok(BE.getUnitById(state, "E3").statuses.soulDrain);
 
-  // Enervate Cleave East from (6,7) hits E2 (7,6) -> Weaken -30% & -20 EN
+  // Enervating Cleave East from (6,7) hits E2 (7,6) -> Weaken -30% & -20 EN
   const ecRes = BE.executeSkill(state, "SUP3", "enervate_cleave", { dir: "E" });
   assert.equal(ecRes.hits.length, 1);
+  assert.equal(ecRes.tiles.length, 4);
   assert.equal(BE.getUnitById(state, "E2").en, 60);
   assert.equal(BE.getUnitById(state, "E2").statuses.weaken.pct, 30);
 
-  // Crypt Bulwark grants +50% DEF, Push Immunity, Bone Thorns
+  // Crypt Bulwark grants +50% DEF and Push Immunity (no Bone Thorns)
   BE.executeSkill(state, "TNK1", "crypt_bulwark", {});
   const tnk = BE.getUnitById(state, "TNK1");
   assert.equal(BE.getEffectiveDef(tnk), 30);
   assert.ok(tnk.statuses.pushImmunity);
-  assert.equal(tnk.statuses.boneThorns.pct, 25);
+  assert.equal(tnk.statuses.boneThorns, undefined);
 });
 
 // ============================================================================
@@ -348,15 +393,15 @@ test("Support & Tank utility skills: Dark Empowerment, Rite of Frenzy cleanse, P
 // ============================================================================
 
 test("Push physics: terrain/Well/gravestone 10% collision, dual-unit zombie collision, Push Immunity, and lethal push gravestone placement", () => {
-  // Case A: Push into Soul Well center pillar (9,6) -> 10% Max HP collision
+  // Case A: Push into Soul Well center pillar (10,6) -> 10% Max HP collision
   const stA = makeTestState(
-    [{ unitId: "T1", classId: 1, maxHp: 160, atk: 12, def: 18, maxEn: 120, en: 100, x: 6, y: 6, skillIds: ["shove_strike", "battering_ram", "colossus_punt"] }],
-    [{ unitId: "E1", classId: 0, maxHp: 110, hp: 110, atk: 20, def: 8, maxEn: 100, x: 7, y: 6 }]
+    [{ unitId: "T1", classId: 1, maxHp: 160, atk: 12, def: 18, maxEn: 120, en: 100, x: 7, y: 6, skillIds: ["shove_strike", "battering_ram", "colossus_punt"] }],
+    [{ unitId: "E1", classId: 0, maxHp: 110, hp: 110, atk: 20, def: 8, maxEn: 100, x: 8, y: 6 }]
   );
   const resA = BE.executeSkill(stA, "T1", "battering_ram", { targetUnitId: "E1" });
   const e1 = BE.getUnitById(stA, "E1");
-  // Pushed East from (7,6) by 2 -> hits (9,6) Center Well pillar -> stops at (8,6) + 11 collision dmg
-  assert.equal(e1.x, 8);
+  // Pushed East from (8,6) by 2 -> hits (10,6) Center Well pillar -> stops at (9,6) + 11 collision dmg
+  assert.equal(e1.x, 9);
   assert.equal(e1.y, 6);
   assert.equal(resA.hits[0].push.collision, true);
   assert.equal(resA.hits[0].push.obstacleType, "well");
@@ -364,28 +409,26 @@ test("Push physics: terrain/Well/gravestone 10% collision, dual-unit zombie coll
   assert.equal(e1.hp, 110 - resA.hits[0].damage - 11);
 
   // Case B: Lethal Push into blocking zombie (dual collision kills blocker too!)
-  // Target E1 inside Center Well at (10,6) with 1 HP; blocker E2 at (13,6) with 5 HP.
-  // Tank T1 at (9,5)? No, Tank T1 at (10,5) or (9,6)? Use NW Well: Center (7,2).
-  // Put E1 at (9,2) (in NW Well, 1 HP), T1 at (8,2), E2 at (12,2) (outside NW Well, 5 HP, maxHp 90 -> 9 col dmg).
+  // NW Well center is (8,2). Put E1 at (10,2) (in NW Well, 1 HP), T1 at (9,2), E2 at (13,2) (outside NW Well, 5 HP, maxHp 90 -> 9 col dmg).
   const stB = makeTestState(
-    [{ unitId: "T1", classId: 1, maxHp: 160, atk: 15, def: 18, maxEn: 120, en: 120, x: 8, y: 2, skillIds: ["shove_strike", "battering_ram", "colossus_punt"] }],
+    [{ unitId: "T1", classId: 1, maxHp: 160, atk: 15, def: 18, maxEn: 120, en: 120, x: 9, y: 2, skillIds: ["shove_strike", "battering_ram", "colossus_punt"] }],
     [
-      { unitId: "E1", classId: 0, maxHp: 100, hp: 1, atk: 15, def: 5, maxEn: 100, x: 9, y: 2 },
-      { unitId: "E2", classId: 0, maxHp: 90, hp: 5, atk: 15, def: 5, maxEn: 100, x: 12, y: 2 }
+      { unitId: "E1", classId: 0, maxHp: 100, hp: 1, atk: 15, def: 5, maxEn: 100, x: 10, y: 2 },
+      { unitId: "E2", classId: 0, maxHp: 90, hp: 5, atk: 15, def: 5, maxEn: 100, x: 13, y: 2 }
     ]
   );
-  // Colossus Punt pushes 3 tiles East: (9,2) -> (10,2) -> (11,2) -> collides with E2 at (12,2)!
+  // Colossus Punt pushes 3 tiles East: (10,2) -> (11,2) -> (12,2) -> collides with E2 at (13,2)!
   const resB = BE.executeSkill(stB, "T1", "colossus_punt", { targetUnitId: "E1" });
   const bE1 = BE.getUnitById(stB, "E1");
   const bE2 = BE.getUnitById(stB, "E2");
   assert.equal(resB.hits[0].targetDied, true);
   assert.equal(resB.hits[0].blockerDied, true);
   assert.equal(bE1.state, "gravestone");
-  assert.equal(bE1.x, 11, "Lethal push resolves full displacement BEFORE spawning gravestone (ejected out of NW Well!)");
+  assert.equal(bE1.x, 12, "Lethal push resolves full displacement BEFORE spawning gravestone (ejected out of NW Well!)");
   assert.equal(bE1.y, 2);
   assert.equal(BE.getWellForTile(bE1.x, bE1.y), null, "E1 gravestone ejected cleanly outside NW Well");
   assert.equal(bE2.state, "gravestone");
-  assert.equal(bE2.x, 12, "Blocker gravestone spawns on its own tile");
+  assert.equal(bE2.x, 13, "Blocker gravestone spawns on its own tile");
   assert.equal(bE2.y, 2);
 
   // Case C: Push Immunity blocks displacement & collision damage
@@ -468,13 +511,13 @@ test("3-turn gravestone respawn revives at 100% HP / 50% EN and can act immediat
 test("Non-sticky Soul Well scoring, Soul Drain (+0 individual but still counts for majority), R+1 escalation, and getProjectedNextTick()", () => {
   const state = makeTestState(
     [
-      { unitId: "P1", classId: 0, maxHp: 80, atk: 15, def: 8, maxEn: 100, en: 100, x: 7, y: 1, skillIds: ["rotting_slash", "reaping_arc", "soul_siphon"] }, // NW Well
-      { unitId: "P2", classId: 1, maxHp: 120, atk: 10, def: 15, maxEn: 100, x: 9, y: 5 }, // Center Well
-      { unitId: "P3", classId: 1, maxHp: 120, atk: 10, def: 15, maxEn: 100, x: 9, y: 7, state: "gravestone", respawnTimer: 2 } // Grave in Center (does NOT count)
+      { unitId: "P1", classId: 0, maxHp: 80, atk: 15, def: 8, maxEn: 100, en: 100, x: 8, y: 1, skillIds: ["rotting_slash", "reaping_arc", "soul_siphon"] }, // NW Well (8,2)
+      { unitId: "P2", classId: 1, maxHp: 120, atk: 10, def: 15, maxEn: 100, x: 10, y: 5 }, // Center Well (10,6)
+      { unitId: "P3", classId: 1, maxHp: 120, atk: 10, def: 15, maxEn: 100, x: 10, y: 7, state: "gravestone", respawnTimer: 2 } // Grave in Center (does NOT count)
     ],
     [
-      { unitId: "E1", classId: 1, maxHp: 120, atk: 10, def: 15, maxEn: 100, x: 8, y: 6 }, // Center Well (ties P2 1v1 -> Neutral!)
-      { unitId: "E2", classId: 1, maxHp: 120, atk: 10, def: 15, maxEn: 100, x: 11, y: 9 } // SE Well (Enemy majority)
+      { unitId: "E1", classId: 1, maxHp: 120, atk: 10, def: 15, maxEn: 100, x: 9, y: 6 }, // Center Well (ties P2 1v1 -> Neutral!)
+      { unitId: "E2", classId: 1, maxHp: 120, atk: 10, def: 15, maxEn: 100, x: 12, y: 9 } // SE Well (12,10) (Enemy majority)
     ],
     { round: 5, activeTeam: "player" }
   );
@@ -519,8 +562,8 @@ test("Non-sticky Soul Well scoring, Soul Drain (+0 individual but still counts f
   const p1 = BE.getUnitById(state, "P1");
   p1.hasActed = false;
   p1.en = 100;
-  // Place an enemy adjacent to P1 inside NW Well
-  BE.getUnitById(state, "E1").x = 8;
+  // Place an enemy adjacent to P1 (8,1) inside NW Well
+  BE.getUnitById(state, "E1").x = 9;
   BE.getUnitById(state, "E1").y = 1;
   const siphonRes = BE.executeSkill(state, "P1", "soul_siphon", { targetUnitId: "E1" });
   assert.equal(siphonRes.bonusEssence, 4);
@@ -530,35 +573,86 @@ test("Non-sticky Soul Well scoring, Soul Drain (+0 individual but still counts f
 });
 
 // ============================================================================
-// 7. Undo Move Rollback & Deterministic Replay Hash
+// 7. Full-Turn Undo Stack Rollback & Deterministic Replay Hash
 // ============================================================================
 
-test("Undo Move restores pre-move position & log cleanly, and locks once an action executes", () => {
+test("Full-turn undo stack rolls back moves, skills (damage/KO/EN/Essence), and waits all the way to start of turn, and clears on endTurn", () => {
   const state = makeTestState(
-    [{ unitId: "P1", classId: 0, maxHp: 80, atk: 15, def: 8, maxEn: 100, en: 100, x: 2, y: 6 }],
-    [{ unitId: "E1", classId: 1, maxHp: 120, atk: 10, def: 15, maxEn: 100, en: 100, x: 6, y: 6 }]
+    [
+      { unitId: "P1", classId: 0, maxHp: 80, atk: 25, def: 8, maxEn: 100, en: 100, x: 5, y: 6, skillIds: ["rotting_slash", "ghoul_rush", "soul_siphon"] },
+      { unitId: "P2", classId: 1, maxHp: 140, atk: 10, def: 15, maxEn: 100, en: 100, x: 2, y: 2, skillIds: ["bone_slam", "battering_ram", "crypt_bulwark"] }
+    ],
+    [
+      // E1 sits inside Center Well (10,6) edge at (9,6) with low HP so Soul Siphon KOs it and grants +4 Essence
+      { unitId: "E1", classId: 2, maxHp: 80, hp: 10, atk: 10, def: 5, maxEn: 100, en: 80, x: 9, y: 6 }
+    ]
   );
 
-  assert.equal(BE.canUndoMove(state, "P1"), false);
-  const logLenBefore = state.actionLog.length;
+  assert.equal(BE.canUndo(state), false);
+  assert.equal(BE.getUndoDepth(state), 0);
+  const logLenStart = state.actionLog.length;
 
-  BE.moveUnit(state, "P1", 5, 6);
+  // Step 1: Move P1 into Center Well adjacent to E1 -> (8,6)
+  BE.moveUnit(state, "P1", 8, 6);
+  assert.equal(BE.getUndoDepth(state), 1);
+
+  // Step 2: P1 casts Soul Siphon on E1 -> KOs E1 into Gravestone, spends 75 EN, adds +4 Essence
+  BE.executeSkill(state, "P1", "soul_siphon", { targetUnitId: "E1" });
+  assert.equal(BE.getUnitById(state, "E1").state, "gravestone");
+  assert.equal(BE.getUnitById(state, "P1").en, 25);
+  assert.equal(state.scores.player, 4);
+  assert.equal(BE.getUndoDepth(state), 2);
+
+  // Step 3: Move P2 -> (5,2)
+  BE.moveUnit(state, "P2", 5, 2);
+  assert.equal(BE.getUndoDepth(state), 3);
+
+  // Step 4: Wait P2
+  BE.waitUnit(state, "P2");
+  assert.equal(BE.getUnitById(state, "P2").hasActed, true);
+  assert.equal(BE.getUndoDepth(state), 4);
+
+  // Undo 4 -> rolls back P2 Wait
+  const u4 = BE.undo(state);
+  assert.equal(u4.unitId, "P2");
+  assert.equal(u4.actionType, "wait");
+  assert.equal(BE.getUnitById(state, "P2").hasMoved, true);
+  assert.equal(BE.getUnitById(state, "P2").hasActed, false);
+
+  // Undo 3 -> rolls back P2 Move
+  const u3 = BE.undo(state);
+  assert.equal(u3.unitId, "P2");
+  assert.equal(u3.actionType, "move");
+  assert.equal(BE.getUnitById(state, "P2").x, 2);
+  assert.equal(BE.getUnitById(state, "P2").hasMoved, false);
+
+  // Undo 2 -> rolls back P1 Soul Siphon (revives E1 at 10 HP, refunds 75 EN, reverts +4 Essence)
+  const u2 = BE.undo(state);
+  assert.equal(u2.unitId, "P1");
+  assert.equal(u2.actionType, "skill");
+  assert.equal(BE.getUnitById(state, "E1").state, "alive");
+  assert.equal(BE.getUnitById(state, "E1").hp, 10);
+  assert.equal(BE.getUnitById(state, "P1").en, 100);
+  assert.equal(BE.getUnitById(state, "P1").hasActed, false);
+  assert.equal(state.scores.player, 0);
+
+  // Undo 1 -> rolls back P1 Move back to start of turn
+  const u1 = BE.undo(state);
+  assert.equal(u1.unitId, "P1");
+  assert.equal(u1.actionType, "move");
   assert.equal(BE.getUnitById(state, "P1").x, 5);
-  assert.equal(BE.canUndoMove(state, "P1"), true);
-  assert.equal(state.actionLog.length, logLenBefore + 1);
-
-  BE.undoMove(state, "P1");
-  assert.equal(BE.getUnitById(state, "P1").x, 2);
   assert.equal(BE.getUnitById(state, "P1").hasMoved, false);
-  assert.equal(BE.canUndoMove(state, "P1"), false);
-  assert.equal(state.actionLog.length, logLenBefore, "Action log rolled back cleanly");
+  assert.equal(BE.getUndoDepth(state), 0);
+  assert.equal(BE.canUndo(state), false);
+  assert.equal(state.actionLog.length, logLenStart, "Action log rolled back cleanly to turn start");
+  assert.throws(() => BE.undo(state));
 
-  // Move again and execute an attack -> Undo must now be locked
-  BE.moveUnit(state, "P1", 5, 6);
-  assert.equal(BE.canUndoMove(state, "P1"), true);
-  BE.executeSkill(state, "P1", "basic_attack", { targetUnitId: "E1" });
-  assert.equal(BE.canUndoMove(state, "P1"), false);
-  assert.throws(() => BE.undoMove(state, "P1"));
+  // Verify endTurn clears the undo stack
+  BE.moveUnit(state, "P1", 8, 6);
+  assert.equal(BE.getUndoDepth(state), 1);
+  BE.endTurn(state);
+  assert.equal(BE.getUndoDepth(state), 0);
+  assert.equal(BE.canUndo(state), false);
 });
 
 test("Deterministic action log serializer and computeReplayHash() match Web3 keccak256 and detect diffs", () => {
@@ -569,7 +663,7 @@ test("Deterministic action log serializer and computeReplayHash() match Web3 kec
       { battleId: 7 }
     );
     BE.placeUnit(s, "P1", 2, 6);
-    BE.placeUnit(s, "E1", 16, 6);
+    BE.placeUnit(s, "E1", 18, 6);
     BE.beginBattle(s);
     BE.moveUnit(s, "P1", 5, moveY);
     BE.endTurn(s);

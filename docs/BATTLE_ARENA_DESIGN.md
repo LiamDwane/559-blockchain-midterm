@@ -45,7 +45,7 @@ Rather than forcing 20+ MetaMask popups per match or executing 5v5 pathfinding i
   - Seed **4 curated 5v5 AI opponent squads** scaling from **Lv 1 to Lv 20** in `migrations/2_deploy_contracts.js` (`accounts[6..9]`), plus async 5v5 battles against other wallets' squads.
 
 ### Off-Chain Responsibilities (Frontend Engine)
-- Full `19×13` tactical grid state, deployment UI, pathfinding, combat math, status effects, push physics, gravestone timers, and AI opponent decision-making.
+- Full `21×13` tactical grid state, deployment UI, pathfinding, combat math, status effects, push physics, gravestone timers, and AI opponent decision-making.
 - Recording every turn's actions into a compact replay log and computing `web3.utils.keccak256(...)` to submit as `replayHash` in `completeBattle`.
 - Rendering the battlefield, 6-layer DNA-tinted sprites, animations, and HUD.
 
@@ -60,17 +60,17 @@ Rather than forcing 20+ MetaMask popups per match or executing 5v5 pathfinding i
 ## 3. Battlefield, Deployment & Core Loop
 
 ### Map Geometry (v1 — Locked)
-- **Grid Size:** `19` columns (`x: 0..18`) × `13` rows (`y: 0..12`) = `247` cells, providing an exact geometric center cell at `(9, 6)`.
+- **Grid Size:** `21` columns (`x: 0..20`) × `13` rows (`y: 0..12`) = `273` cells, providing an exact geometric center cell at `(10, 6)`.
 - **Terrain (v1):** Open battlefield with **no extra walls or pillars**, except the **3 Soul Well center tiles**, which are **impassable terrain** (zombies cannot move onto, pass through, or be pushed onto a Well's center tile — keeping sprites cleanly separated from Well art and creating built-in collision obstacles).
 - **Deployment Zones:**
   - **Player Zone:** Left `3×13` (`x: 0..2`, `y: 0..12`).
-  - **Opponent AI Zone:** Right `3×13` (`x: 16..18`, `y: 0..12`).
+  - **Opponent AI Zone:** Right `3×13` (`x: 18..20`, `y: 0..12`).
 - **3 Control Points (Soul Wells — Diagonal Layout):**
   - Each control point consists of 1 **impassable center cell** surrounded by a **12-tile walkable diamond influence zone** (all cells with Manhattan distance $1 \le |x - c_x| + |y - c_y| \le 2$).
-  - **Locked Coordinates** (strictly in-bounds, center-to-center Manhattan distance = `6`, ensuring at least 1 neutral buffer tile between any two zones with zero orthogonal adjacency, and a subtle 2-tile horizontal bias on outer wells):
-    - **NW Soul Well (Player-Side Diagonal):** `(7, 2)` — zone spans `x: 5..9`, `y: 0..4` *(excluding impassable center `(7, 2)`)*
-    - **Center Soul Well (Exact Midpoint):** `(9, 6)` — zone spans `x: 7..11`, `y: 4..8` *(excluding impassable center `(9, 6)`)*
-    - **SE Soul Well (Opponent-Side Diagonal):** `(11, 10)` — zone spans `x: 9..13`, `y: 8..12` *(excluding impassable center `(11, 10)`)*
+  - **Locked Coordinates** (strictly in-bounds, center-to-center Manhattan distance = `6`, ensuring at least 1 neutral buffer tile between any two zones with zero orthogonal adjacency, and a subtle 2-tile horizontal offset from center `(10, 6)` on outer wells):
+    - **NW Soul Well (Player-Side Diagonal):** `(8, 2)` — zone spans `x: 6..10`, `y: 0..4` *(excluding impassable center `(8, 2)`)*
+    - **Center Soul Well (Exact Midpoint):** `(10, 6)` — zone spans `x: 8..12`, `y: 4..8` *(excluding impassable center `(10, 6)`)*
+    - **SE Soul Well (Opponent-Side Diagonal):** `(12, 10)` — zone spans `x: 10..14`, `y: 8..12` *(excluding impassable center `(12, 10)`)*
 
 ### Match Flow
 1. **Squad Selection & Start Tx:** Player selects **5** ready zombies and a 5v5 opponent (one of 4 AI tiers or another wallet's 5-zombie squad) → confirms `startPresetBattle` / `startWalletBattle` in MetaMask.
@@ -121,8 +121,8 @@ Each zombie's class is deterministically assigned via `uint8(keccak256(abi.encod
 | Class | Role | Fixed `MOV` | Durability / Damage | Signature Mechanics |
 | :--- | :--- | :---: | :--- | :--- |
 | **Scout** | Skirmisher / Capper / Flanker | **`7`** | Low HP (~120 cap) & DEF, High ATK | Pure-movement dash, lunge strikes, melee cleave, bonus Soul Essence siphon |
-| **Tank** | Frontline / Zone Control | **`5`** | High HP (~200 cap) & DEF, Low ATK | Single-target knockback pushes (no AoE push), slows, snare/lockdown, defensive thorns |
-| **Support** | Utility / Anti-Deathball / Necromancer | **`5`** | Moderate HP & DEF, Low–Mod ATK, High EN | Powerful melee-cleave debuffs (Vulnerability, Weaken, EN drain, Soul Drain), ally combat/EN buffs, instant gravestone revives |
+| **Tank** | Frontline / Zone Control | **`5`** | High HP (~200 cap) & DEF, Low ATK | Single-target knockback pushes (no AoE push), slows, snare/lockdown, defensive bulwark |
+| **Support** | Utility / Anti-Deathball / Necromancer | **`5`** | Low HP (~120 cap) & DEF (matches Scout), Low–Mod ATK | Powerful melee-cleave debuffs (Vulnerability, Weaken, EN drain, Soul Drain), ally combat/EN buffs, instant gravestone revives |
 
 ### DNA-Derived Traits / Natures (`++ / +` Positive Modifier System)
 Derived via `uint8(keccak256(abi.encodePacked(dna, "TRAIT"))) % 12`. Every zombie rolls one of **12 specialized traits** granting **`+12%` (`++`)** to a primary stat and **`+5%` (`+`)** to a distinct secondary stat (`MOV` is never modified by Traits):
@@ -145,10 +145,10 @@ All scalable stats (`HP`, `ATK`, `DEF`, `EN`) use pure integer math suitable for
 | Class | `MOV` | `HP` Curve (Lv 1 → 20 Base / Max w/ DNA+`++`) | `ATK` Curve (Lv 1 → 20 Base) | `DEF` Curve (Lv 1 → 20 Base) | `EN` Curve (Lv 1 → 20 Base / Lv 1 Min) |
 | :--- | :---: | :--- | :--- | :--- | :--- |
 | **Scout** | `7` | `52 + (5 * L) / 2` (`52 → 99` / **`120`**) | `11 + (4 * L) / 5` (`11 → 26`) | `5 + (2 * L) / 5` (`5 → 12`) | `85 + 3 * L` (`85 → 142` / `79`) |
-| **Tank** | `5` | `80 + (9 * L) / 2` (`80 → 165` / **`199`**) | `6 + (2 * L) / 5` (`6 → 13`) | `9 + (4 * L) / 5` (`9 → 24`) | `82 + (5 * L) / 2` (`82 → 129` / `76`) |
-| **Support** | `5` | `66 + (7 * L) / 2` (`66 → 132` / **`160`**) | `8 + (3 * L) / 5` (`8 → 19`) | `7 + (3 * L) / 5` (`7 → 18`) | `95 + (7 * L) / 2` (`95 → 161` / `88`) |
+| **Tank** | `5` | `80 + (9 * L) / 2` (`80 → 165` / **`199`**) | `6 + (2 * L) / 5` (`6 → 13`) | `9 + (4 * L) / 5` (`9 → 24`) | `85 + 3 * L` (`85 → 142` / `79`) |
+| **Support** | `5` | `52 + (5 * L) / 2` (`52 → 99` / **`120`**) | `8 + (3 * L) / 5` (`8 → 19`) | `5 + (2 * L) / 5` (`5 → 12`) | `85 + 3 * L` (`85 → 142` / `79`) |
 
-*(Lv 1 minimum `EN` across all classes is `76`, guaranteeing every Lv 1 zombie can cast its `75 EN` Signature skill.)*
+*(Normalized `EN` curve across all 3 classes: Lv 1 minimum `EN` is `79`, guaranteeing every Lv 1 zombie can cast its `75 EN` Signature skill. Support shares Scout's `HP` and `DEF` scaling.)*
 
 ### Deterministic Combat Math & Status Effects
 - **Core Damage Formula (Hyperbolic Mitigation, $K = 25$):**
@@ -162,15 +162,14 @@ All scalable stats (`HP`, `ATK`, `DEF`, `EN`) use pure integer math suitable for
   - **Vulnerable (`+30%` Damage Taken):** Amplifies all incoming skill/basic damage by `30%` against any class.
   - **Soul Drain:** Target generates `0` individual Soul Essence (`+2`) on its team's next scoring tick *(still counts toward Well headcount majority)*.
   - **Push Immunity:** Target cannot be displaced by push effects (and takes no push collision damage).
-  - **Bone Thorns (`25%`):** Reflects `floor(damageTaken * 25 / 100)` back to melee attackers.
 
 ### Energy Economy & Basic Attack
 - **0-EN Basic Attack:** Universal melee attack (range 1, `100%` ATK, `0 EN`) — intentionally weak filler (~30–45% of real skill damage).
 - **Skill Cost Tiers:** Slot 1 Core = **`20 EN`** | Slot 2 Tactical = **`45 EN`** | Slot 3 Signature = **`75 EN`** (no extra turn cooldown on Slot 3; its `75 EN` cost naturally prevents sustained back-to-back spamming).
 - **Starting EN:** All units begin battle at **`75%` of Max EN** (`floor(MaxEN * 75 / 100)`).
 - **Per-Turn EN Regen (Hybrid):** `15 + floor(MaxEN * 20 / 100)` at the start of the owner's turn (capped at `MaxEN`).
-  - Lv 1 Tank (`82 EN`): `+31 EN/turn` (can cast Core right after a Signature; never double-basic-attacks).
-  - Lv 20 Support (`161–195 EN`): `+47 to +54 EN/turn` (net `−21 to −28 EN/turn` if attempting to spam Slot 3).
+  - Lv 1 Base (`85 EN`): `+32 EN/turn` (can cast Core right after a Signature; never double-basic-attacks).
+  - Lv 20 (`132–171 EN`): `+41 to +49 EN/turn` (net `−26 to −34 EN/turn` if attempting to spam Slot 3).
 
 ### Class Skill Pools & DNA Loadout Mapping (21 Skills Total — 12 Loadouts / Class)
 Each zombie receives **Basic Attack (`0 EN`) + 3 Active Skills** rolled deterministically from its class sub-pools via `keccak256(abi.encodePacked(dna, "SKILLS"))`:
@@ -185,9 +184,9 @@ Each zombie receives **Basic Attack (`0 EN`) + 3 Active Skills** rolled determin
 | **Core** | `20 EN` | **Marrow Pierce** | Melee (1) | `180%` ATK; ignores `50%` of target's `DEF`. |
 | **Tactical** | `45 EN` | **Ghost Stride** | Self (Move) | Pure movement: move up to **4 additional tiles** (can pass through enemies; cannot end on occupied tile). |
 | **Tactical** | `45 EN` | **Ghoul Rush** | Linear Dash 3 + Melee | Dash up to 3 tiles in a straight line (through allies), then strike an adjacent enemy for `240%` ATK. |
-| **Tactical** | `45 EN` | **Reaping Arc** | 3-Tile Front Cleave | `220%` ATK to all enemies in the 3-tile front arc. |
+| **Tactical** | `45 EN` | **Reaping Arc** | 4-Tile Front Cleave | `220%` ATK to all enemies in the 4-tile forward triangle (front 3 tiles + 2 tiles straight ahead). |
 | **Signature** | `75 EN` | **Soul Siphon** | Melee (1) | `310%` ATK; if caster is inside a Soul Well, immediately harvest **+4 Bonus Soul Essence**. |
-| **Signature** | `75 EN` | **Execution Lunge** | Linear Dash 2 + Melee | Lunge up to 2 tiles straight and strike for `340%` ATK (`440%` if target is `< 50%` HP). |
+| **Signature** | `75 EN` | **Backstab Lunge** | Linear Dash 2 + Melee | Lunge up to 2 tiles straight and strike for `280%` ATK (`400%` if striking from behind — i.e., from the side closer to the target's deployment zone). |
 
 #### Tank Skill Pool (`MOV 5` — Frontline / Zone Control)
 | Slot | Cost | Skill Name | Range / Shape | Effect |
@@ -197,17 +196,17 @@ Each zombie receives **Basic Attack (`0 EN`) + 3 Active Skills** rolled determin
 | **Tactical** | `45 EN` | **Battering Ram** | Melee (1) | `200%` ATK + **Push 2 tiles** directly away *(collision dmg: `10%` Max HP into terrain/Well/grave, or `10%` Max HP to each unit on zombie collision)*. |
 | **Tactical** | `45 EN` | **Mire Stomp** | 4-Tile Cross AoE | `140%` ATK to adjacent enemies + **Slow (`−2 MOV`, 2 turns)**. |
 | **Tactical** | `45 EN` | **Grave Anchor** | Melee (1) | `170%` ATK + **Snare (`MOV = 0`, 1 turn)**, and caster gains **Push Immunity** for 1 turn. |
-| **Signature** | `75 EN` | **Crypt Bulwark** | Self Buff | For 2 turns: **`+50% DEF`**, **Push Immunity**, and **Bone Thorns (`25%` melee reflect)**. |
+| **Signature** | `75 EN` | **Crypt Bulwark** | Self Buff | For 2 turns: **`+50% DEF`** and **Push Immunity**. |
 | **Signature** | `75 EN` | **Colossus Punt** | Melee (1) | `240%` ATK + **Push 3 tiles** directly away + **Slow (`−2 MOV`, 2 turns)**. |
 
 #### Support Skill Pool (`MOV 5` — Anti-Deathball / Revive / Melee-Cleave Debuffs)
 | Slot | Cost | Skill Name | Range / Shape | Effect |
 | :--- | :---: | :--- | :--- | :--- |
-| **Core** | `20 EN` | **Wither Touch** | Melee (1) | `180%` ATK + **Weaken (`−25% ATK`, 2 turns)**. |
-| **Core** | `20 EN` | **Cursed Sweep** | 3-Tile Front Cleave | `150%` ATK + **Soul Drain** (1 turn). |
+| **Core** | `20 EN` | **Withering Touch** | Melee (1) | `180%` ATK + **Weaken (`−25% ATK`, 2 turns)**. |
+| **Core** | `20 EN` | **Cursed Sweep** | 4-Tile Front Cleave | `150%` ATK + **Soul Drain** (1 turn) in the 4-tile forward triangle. |
 | **Tactical** | `45 EN` | **Dark Empowerment** | Ally (Range 2) | Target ally gains **`+30% ATK`** and **`+1 MOV`** for 2 turns. |
-| **Tactical** | `45 EN` | **Plague Miasma** | 3-Tile Front Cleave | `170%` ATK + **Vulnerable (`+30%` damage taken)** & **Soul Drain** for 2 turns. |
-| **Tactical** | `45 EN` | **Enervate Cleave** | 3-Tile Front Cleave | `170%` ATK + **Weaken (`−30% ATK`, 2 turns)** + drains **`−20 EN`** from each hit enemy. |
+| **Tactical** | `45 EN` | **Plague Miasma** | 4-Tile Front Cleave | `170%` ATK + **Vulnerable (`+30%` damage taken)** & **Soul Drain** for 2 turns in the 4-tile forward triangle. |
+| **Tactical** | `45 EN` | **Enervating Cleave** | 4-Tile Front Cleave | `170%` ATK + **Weaken (`−30% ATK`, 2 turns)** + drains **`−20 EN`** from each hit enemy in the 4-tile forward triangle. |
 | **Signature** | `75 EN` | **Necrotic Surge** | Allied Gravestone (Range 3) | **Instant revive** (clears respawn timer): ally revives at **`100% HP / 75% EN`** and **can act immediately** this turn. |
 | **Signature** | `75 EN` | **Rite of Frenzy** | Ally (Range 2) | Target ally gains **`+40 EN`**, cleanses all debuffs, and gains **`+35% ATK`** for 2 turns. |
 
@@ -222,19 +221,19 @@ Each zombie receives **Basic Attack (`0 EN`) + 3 Active Skills** rolled determin
 ### Core Principles & Constraints
 - **Single Unified Tactical Engine:** One consistent tactical AI powers all **5v5** opponent modes (the 4 seeded Lv 1–20 AI tiers and player-owned wallet squads). Difficulty scales organically via enemy unit levels, traits, and skill loadouts rather than artificial handicaps.
 - **100% Deterministic (Zero AI RNG):** All scoring weights, formation assignments, and tie-breakers use deterministic integer math — guaranteeing reproducible tests, clear debuggability, and fair tactical counterplay.
-- **Fast Execution & Readable Pacing:** A full 5-unit AI turn evaluates in `< 10 ms` in vanilla JS (`247` cells, `≤ 5` units) and plays back sequentially on canvas (`~350–500 ms` per move/action) so the player can read every AI play. All scoring weights live in a single centralized `AI_WEIGHTS` config object for easy post-playtest tuning.
+- **Fast Execution & Readable Pacing:** A full 5-unit AI turn evaluates in `< 10 ms` in vanilla JS (`273` cells, `≤ 5` units) and plays back sequentially on canvas (`~350–500 ms` per move/action) so the player can read every AI play. All scoring weights live in a single centralized `AI_WEIGHTS` config object for easy post-playtest tuning.
 
 ---
 
-### Phase 0: Pre-Battle Deployment (`x: 16..18`, `y: 0..12`, Visible First)
-The AI deploys **before** the player locks in their placement so the player can inspect enemy lanes and counter-deploy. Deployment exploits the `19×13` Turn-1 reach breakpoints from `x = 16` (`3` tiles to SE tip `(13, 10)`, `5` tiles to Center tip `(11, 6)`, `7` tiles to NW tip `(9, 2)`):
+### Phase 0: Pre-Battle Deployment (`x: 18..20`, `y: 0..12`, Visible First)
+The AI deploys **before** the player locks in their placement so the player can inspect enemy positioning and counter-deploy. Deployment exploits the `21×13` Turn-1 reach breakpoints from `x = 18` (`4` tiles to SE tip `(14, 10)`, `6` tiles to Center tip `(12, 6)`, `8` tiles to NW tip `(10, 2)`):
 
 - **Deterministic 5v5 Unit Ordering:** All 5 AI units are sorted by `(ClassRolePriority, -MaxHP, unitId)` and assigned to open anchors in a balanced 2-Well core (`Center + SE`) plus optional NW flanker, without stacking `3+` units in a cleave-vulnerable cluster:
-  - **Anchor 1 (Center Front):** `(16, 6)` — primary Tank (or highest-HP frontline; reaches Center Well `(11, 6)` on Turn 1).
-  - **Anchor 2 (SE Front):** `(16, 10)` — secondary Tank or Scout (reaches `(12, 10)` deep inside SE Well on Turn 1).
-  - **Anchor 3 (Mid Support):** `(17, 7)` — primary Support (1 tile behind frontline, within `Dark Empowerment` range 2 of Center/SE and outside Turn 1 Scout lunge reach).
-  - **Anchor 4 (Flanker / Flex):** `(16, 2)` if unit is a Scout (pressures NW `(9, 2)` on Turn 1), else `(16, 9)`.
-  - **Anchor 5 (Reinforcement):** `(16, 5)` for Tank/Scout or `(17, 10)` for second Support.
+  - **Anchor 1 (Center Front):** `(18, 6)` — primary Tank (or highest-HP frontline; stages directly on the Center Well lane).
+  - **Anchor 2 (SE Front):** `(18, 10)` — secondary Tank or Scout (reaches `(14, 10)` / `(13, 10)` inside SE Well on Turn 1).
+  - **Anchor 3 (Mid Support):** `(19, 7)` — primary Support (1 tile behind frontline, within `Dark Empowerment` range 2 of Center/SE and outside Turn 1 Scout lunge reach).
+  - **Anchor 4 (Flanker / Flex):** `(18, 2)` if unit is a Scout (pressures NW lane toward `(10, 2)`), else `(18, 9)`.
+  - **Anchor 5 (Reinforcement):** `(18, 5)` for Tank/Scout or `(19, 10)` for second Support.
 
 ---
 
@@ -243,9 +242,9 @@ The AI deploys **before** the player locks in their placement so the player can 
 Each AI turn executes a lightweight **3-layer pipeline**, incrementally refreshing threat and board state after each AI unit finishes its turn so subsequent units immediately react to kills, revives, buffs, and push displacements:
 
 #### Layer 1: Lightweight Enemy Danger Map
-For every walkable tile `(x, y)` on the `19×13` grid (excluding the 3 impassable Soul Well center pillars), precompute three values from all living player units (accounting for current `MOV`, `Slow`/`Snare`, current `EN` + next-turn regen, and dash skills `Ghoul Rush` +3 / `Execution Lunge` +2 / `Ghost Stride` +4):
+For every walkable tile `(x, y)` on the `21×13` grid (excluding the 3 impassable Soul Well center pillars), precompute three values from all living player units (accounting for current `MOV`, `Slow`/`Snare`, current `EN` + next-turn regen, and dash skills `Ghoul Rush` +3 / `Backstab Lunge` +2 / `Ghost Stride` +4):
 1. **`incomingDamage[x][y]`:** Sum of each threatening player unit's highest-damage affordable skill that can strike `(x, y)` next turn.
-2. **`cleaveThreat[x][y]`:** Count of enemy AoE threats (`Reaping Arc`, `Plague Miasma`, `Enervate Cleave`, `Cursed Sweep`, `Mire Stomp`) able to reach `(x, y)` next turn.
+2. **`cleaveThreat[x][y]`:** Count of enemy AoE threats (`Reaping Arc`, `Plague Miasma`, `Enervating Cleave`, `Cursed Sweep`, `Mire Stomp`) able to reach `(x, y)` next turn.
 3. **`pushOutRisk[x][y]`:** `true` if `(x, y)` is inside a Soul Well's 12-tile zone and an enemy Tank with an affordable push skill (`Shove Strike`, `Battering Ram`, `Colossus Punt`) can reach an adjacent tile next turn and push a unit **out** of that Well *(accounting for impassable Well center pillars blocking push-out; ignored for AI units with active `Push Immunity`)*.
 
 #### Layer 2: Squad Macro Objective Planner (Target Well Assignment & Urgency Modes)
@@ -268,10 +267,10 @@ Because units can activate in any order, the AI picks the next unacted unit dyna
    - Any Support able to cast `Necrotic Surge` on an allied Gravestone *(the revived ally enters the active turn queue immediately at `100% HP / 75% EN`)*.
    - Any Support whose best play is `Rite of Frenzy` or `Dark Empowerment` targeting an **unacted** allied Scout or Tank.
 2. **Phase 2 — Debuff Setup & Knockback Displacement (Support / Tank):**
-   - Supports casting `Plague Miasma` (`Vulnerable +30%` + `Soul Drain`) or `Enervate Cleave` onto enemies reachable by unacted allies.
+   - Supports casting `Plague Miasma` (`Vulnerable +30%` + `Soul Drain`) or `Enervating Cleave` onto enemies reachable by unacted allies.
    - Tanks executing a **high-value push** (`Shove Strike`, `Battering Ram`, `Colossus Punt`) that ejects an enemy from a Soul Well, triggers collision damage (into a Well center pillar, edge, gravestone, or second enemy), or opens a lane.
 3. **Phase 3 — Finishers, Burst & Well Captures (Scout / Damage Dealers):**
-   - Units with a **guaranteed lethal kill** (prioritizing enemies inside Soul Wells, then Supports/Scouts, then Tanks), followed by Scouts and remaining attackers capitalizing on `Vulnerable`, buffs, and `< 50% HP` `Execution Lunge` thresholds.
+   - Units with a **guaranteed lethal kill** (prioritizing enemies inside Soul Wells, then Supports/Scouts, then Tanks), followed by Scouts and remaining attackers capitalizing on `Vulnerable`, buffs, and flanking `Backstab Lunge` (`400%` behind) angles.
 4. **Phase 4 — Anchors & Clean-Up:**
    - Remaining units executing defensive holds (`Crypt Bulwark` inside a contested Well), stepping into a Well to secure majority, or advancing toward their assigned Well.
 
@@ -299,7 +298,6 @@ Let $B_R = R + 1$ be the current round's flat Well control payout (`WellControlB
 | | **Approach Assigned Well** (when out of Well reach) | `+4 × tilesCloserToTargetWell` |
 | **`V_combat`** | **Guaranteed Lethal Kill** (`dmg ≥ targetHP`) | `+95` (`+35` if target is in a Well & kill shifts control; `+15` vs Support/Scout) |
 | | **Non-Lethal Damage** | `floor(actualDmg / targetMaxHP × 55)` (`×1.2` vs Support/Scout; `×1.35` if target is in a contested Well) |
-| | **Bone Thorns Reflection** (vs `Crypt Bulwark` Tank) | `-floor(reflectedDmg / selfMaxHP × 45)` (`-80` extra if reflection is lethal to self) |
 | **`V_push`** | **Eject Enemy Out of a Soul Well** (to neutral tile) | `+55` base + resulting `V_zone` flip/neutralize swing |
 | | **Lethal Push Gravestone Ejection** | `+20` extra when a lethal push kicks the resulting **Gravestone outside a Soul Well** (denies future in-Well respawn/revive) |
 | | **Obstacle / Enemy-Into-Enemy Collision (`10%` Max HP)** | Target collision damage (vs Well center pillar, edge, gravestone, or zombie) **and** secondary enemy collision damage are both added directly to `V_combat` (including double-kill bonuses) |
@@ -311,11 +309,11 @@ Let $B_R = R + 1$ be the current round's flat Well control payout (`WellControlB
 | | **`Rite of Frenzy`** (`+40 EN`, cleanse, `+35% ATK`) | `+45` on unacted ally + `+25` if cleansing `Snare`/`Weaken` + `+20` if crossing a `45/75 EN` threshold |
 | | **`Dark Empowerment`** (`+30% ATK`, `+1 MOV`) | `+35` on unacted ally + `+25` if `+1 MOV` unlocks Well capture or attack range this turn |
 | | **`Plague Miasma`** (`Vulnerable` + `Soul Drain`) | `+28` per enemy hit (`+15` extra per hit enemy inside a Well or reachable by an unacted ally) |
-| | **`Enervate Cleave`** (`Weaken -30%` + `-20 EN`) | `+24` per enemy hit (`+15` if draining drops target below `45/75 EN` or weakens a Scout) |
+| | **`Enervating Cleave`** (`Weaken -30%` + `-20 EN`) | `+24` per enemy hit (`+15` if draining drops target below `45/75 EN` or weakens a Scout) |
 | | **`Cursed Sweep`** (`Soul Drain` 1t) | `+16` per enemy hit currently inside a Soul Well |
 | | **`Grave Anchor`** (`Snare` + self `Push Immunity`) | `+30` vs Scout or Well-rushing enemy + `+20` if Tank is inside a Well with `pushOutRisk` |
 | | **`Mire Stomp`** (4-tile Cross `Slow`) | `+18` per enemy hit (scales strongly at `2+` targets) |
-| | **`Crypt Bulwark`** (`+50% DEF`, `Push Immunity`, `Thorns`) | `+45` if inside a contested Well with `≥ 2` threats or `pushOutRisk`; `-20` if unthreatened |
+| | **`Crypt Bulwark`** (`+50% DEF`, `Push Immunity`) | `+45` if inside a contested Well with `≥ 2` threats or `pushOutRisk`; `-20` if unthreatened |
 | **`P_danger`** | **Lethal Exposure (`incomingDamage ≥ currentHP`)** | **`-75`** for Scout/Support (`-25` for Tank; relaxed in `WIN_NOW` or when trading for a Well flip + kill) |
 | | **Non-Lethal Exposure** | `-floor(incomingDamage / currentHP × 28)` (`×0.35` for Tank; `×0.15` while `Crypt Bulwark` is active) |
 | | **Well Rim Push-Out Vulnerability** (`pushOutRisk`) | `-25` if an interior or pillar-backed Well tile yields equal control & combat value |
@@ -365,7 +363,7 @@ Use this concise summary during a 10-minute presentation to explain the smart co
 > **Pitch Script (~45–60 sec):**
 > *"Ethereum caps every smart contract at 24 KB of bytecode, and our existing NFT + Marketplace contract was already over half that limit. Instead of cramming a tactical RPG into one giant contract — or forcing 20+ MetaMask popups per match — we split the blockchain layer into two focused contracts using a **Hybrid On-Chain Lifecycle** model:*
 > 1. ***ZombieMarketplace*** *remains the canonical NFT vault: it handles ownership, marketplace trading, 5 free starter mints, XP storage, and a battle lock that prevents a zombie from being sold mid-match.*
-> 2. ***ZombieBattleArena*** *derives each zombie's RPG class, trait, stats, and 3 skills deterministically from its on-chain DNA via free read-only `pure` functions, and manages a **2-transaction 5v5 lifecycle**: `startBattle` locks your 5 zombies, the entire `19×13` tactical match and AI run smoothly off-chain in JavaScript with zero gas fees, and `completeBattle` anchors XP progression, level-ups, and a tamper-evident `keccak256` replay hash back on-chain."*
+> 2. ***ZombieBattleArena*** *derives each zombie's RPG class, trait, stats, and 3 skills deterministically from its on-chain DNA via free read-only `pure` functions, and manages a **2-transaction 5v5 lifecycle**: `startBattle` locks your 5 zombies, the entire `21×13` tactical match and AI run smoothly off-chain in JavaScript with zero gas fees, and `completeBattle` anchors XP progression, level-ups, and a tamper-evident `keccak256` replay hash back on-chain."*
 
 - **Quick Q&A Defenses:**
   - *"Why not run turns on-chain?"* → 5v5 pathfinding and AI in Solidity `0.4.25` would cost prohibitive gas and degrade UX with dozens of wallet popups; `replayHash` creates a verifiable commitment that a future v2 oracle or ZK-verifier could audit trustlessly.
@@ -542,16 +540,16 @@ Matching the existing vanilla UMD/IIFE script pattern in [wallet-bridge.js](file
 
 | Module | Global / Export | Core Responsibilities | Dependencies |
 | :--- | :--- | :--- | :--- |
-| **`battle-engine.js`** | `BattleEngine` | Pure headless state machine & rules engine: Solidity-parity DNA → Class/Trait/Stats/Skills derivation (`keccak256` injectable for Node or `web3.utils.keccak256` in browser), full 21-skill catalog & trait metadata, `19×13` map geometry & Soul Well coordinates, BFS movement & dash pathing, deterministic combat math ($K=25$), status effects, push physics & lethal push order, gravestone 3-turn respawn, live **projected next-tick Essence calculator** (`getProjectedNextTick(state)`), `Undo Move` pre-action snapshot, compact action log serializer & `computeReplayHash()`. | **Zero DOM / Web3** (100% Node unit-testable) |
-| **`battle-ai.js`** | `BattleAI` | Pure deterministic 5v5 tactical AI: Phase 0 visible deployment (`x: 16..18`), Layer 1 Enemy Danger Map, Layer 2 Macro Well Planner (`WIN_NOW` / `DENY_LETHAL` / `STANDARD`), Layer 3 4-phase synergy activation order, `Move → Act` & `Act → Move` utility scorer, centralized `AI_WEIGHTS` config, and strict deterministic tie-breakers. | `BattleEngine` only (100% Node unit-testable) |
-| **`battle-renderer.js`** | `BattleRenderer` | `19×13` `<canvas>` 2D renderer & shared **DNA Sprite Strip Cache** (`ZombieSpriteCache` reused by My Zombies, Marketplace, and Battle Arena), extensible `SpriteController` (`idle`/`walk`/`attack`/`hurt`/`ko` hooks, v1 walk-cycle fallback + procedural juice), procedural crypt flagstones, Soul Well pillars & 12-tile diamond auras, pixel-art gravestones, reach/AoE/push-collision previews, floating combat text, and live CSS theme palette synchronization. | Canvas 2D + `BattleEngine` |
+| **`battle-engine.js`** | `BattleEngine` | Pure headless state machine & rules engine: Solidity-parity DNA → Class/Trait/Stats/Skills derivation (`keccak256` injectable for Node or `web3.utils.keccak256` in browser), full 21-skill catalog & trait metadata, `21×13` map geometry & Soul Well coordinates, BFS movement & dash pathing, deterministic combat math ($K=25$), status effects, push physics & lethal push order, gravestone 3-turn respawn, live **projected next-tick Essence calculator** (`getProjectedNextTick(state)`), `Undo Move` pre-action snapshot, compact action log serializer & `computeReplayHash()`. | **Zero DOM / Web3** (100% Node unit-testable) |
+| **`battle-ai.js`** | `BattleAI` | Pure deterministic 5v5 tactical AI: Phase 0 visible deployment (`x: 18..20`), Layer 1 Enemy Danger Map, Layer 2 Macro Well Planner (`WIN_NOW` / `DENY_LETHAL` / `STANDARD`), Layer 3 4-phase synergy activation order, `Move → Act` & `Act → Move` utility scorer, centralized `AI_WEIGHTS` config, and strict deterministic tie-breakers. | `BattleEngine` only (100% Node unit-testable) |
+| **`battle-renderer.js`** | `BattleRenderer` | `21×13` `<canvas>` 2D renderer & shared **DNA Sprite Strip Cache** (`ZombieSpriteCache` reused by My Zombies, Marketplace, and Battle Arena), extensible `SpriteController` (`idle`/`walk`/`attack`/`hurt`/`ko` hooks, v1 walk-cycle fallback + procedural juice), procedural crypt flagstones, Soul Well pillars & 12-tile diamond auras, pixel-art gravestones, reach/AoE/push-collision previews, floating combat text, and live CSS theme palette synchronization. | Canvas 2D + `BattleEngine` |
 | **`battle-ui.js`** | `BattleUI` | Battle Arena tab controller: view state machine (`RECOVERY → LOBBY → DEPLOY → COMBAT → SUMMARY`), 5v5 squad picker, 4 AI preset + Wallet PvP loaders, canvas pointer hit-testing (`hover`/`click`), sequential AI turn playback (`1× / 2×` speed), live **500-point mirrored Essence Race Bar**, Unit Inspector & Combat Log bindings, `Undo Move` (`Esc`/`Z` or button), and `CryptoZombiesWalletBridge` tx orchestration (`startPresetBattle`, `startWalletBattle`, `completeBattle`, `abandonBattle`). | DOM + `WalletBridge` + `BattleEngine` + `BattleAI` + `BattleRenderer` |
 
 ```mermaid
 flowchart TD
   BE["battle-engine.js\nPure Rules, DNA->Stats/Skills\nReplay Hash & Next-Tick Math"]
   BAI["battle-ai.js\nDeterministic 5v5 Tactical AI"]
-  BR["battle-renderer.js\n19x13 Canvas + Shared DNA Sprite Cache\nExtensible SpriteController"]
+  BR["battle-renderer.js\n21x13 Canvas + Shared DNA Sprite Cache\nExtensible SpriteController"]
   BUI["battle-ui.js\nArena State Machine, HUD, Inputs\nWalletBridge 2-Tx Lifecycle"]
   IDX["index.html\nMy Zombies & Marketplace Cards"]
 
@@ -566,11 +564,11 @@ flowchart TD
 
 ---
 
-### 7.2 `19×13` `<canvas>` Layout, Scaling & 10-Theme Palette Strategy
+### 7.2 `21×13` `<canvas>` Layout, Scaling & 10-Theme Palette Strategy
 - **Expanded Desktop Battle Viewport:** While the **Battle Arena** tab is active, `.app-container` expands cleanly via a modifier class (e.g. `.app-container.battle-wide { max-width: 1360px; }`) while **My Zombies** and **Marketplace** stay at the existing `1200px` width.
-- **Logical Canvas Resolution (`912×624`):**
-  - Exact integer tile grid: **`19` cols × `13` rows × `48×48 px` per tile = `912×624` logical pixels**.
-  - Crisp pixel-art rendering (`ctx.imageSmoothingEnabled = false`) with responsive CSS scaling (`width: 100%; max-width: 912px; aspect-ratio: 19 / 13;`) so the full battlefield, top race bar, right inspector sidebar (`~280px`), and bottom skill dock fit comfortably in a standard `1080p`/`900p` viewport without vertical scrolling.
+- **Logical Canvas Resolution (`1008×624`):**
+  - Exact integer tile grid: **`21` cols × `13` rows × `48×48 px` per tile = `1008×624` logical pixels**.
+  - Crisp pixel-art rendering (`ctx.imageSmoothingEnabled = false`) with responsive CSS scaling (`width: 100%; max-width: 1008px; aspect-ratio: 21 / 13;`) so the full battlefield, top race bar, right inspector/log sidebar (`280px`, aligned flush from the top of the canvas to the bottom of the Skill Action Dock), and bottom skill dock fit comfortably in a standard `1080p`/`900p` viewport without vertical scrolling.
   - On narrower screens (`< 1180px`), the right Inspector/Log sidebar stacks cleanly below the Skill Action Dock.
 - **10 On-Chain CSS Theme Integration (`body[data-theme="0..9"]`):**
   - `applyTheme()` in [index.html](file:///d:/Downloads/Cryptozombie%20demo%20package/Cryptozombie%20demo%20package/559-blockchain-midterm/index.html) dispatches `window.dispatchEvent(new CustomEvent('arena:themechange', { detail: { themeId } }))`.
@@ -587,11 +585,11 @@ flowchart TD
 - **Measured User-Authored Spritesheets (`assets/*.png`):**
   - 6 grayscale PNG strips (`559_Zombie_BW_Back_Leg.png`, `Back_Arm`, `Torso`, `Front_Leg`, `Front_Arm`, `Head`), each **`448×64` px** (`7` frames × `64×64`).
   - Combined opaque pixel bounds in Frame 0: **`x = 16..56` (`41px` wide)**, **`y = 6..62` (`57px` tall)**, feet grounded near `y = 62`, naturally **facing RIGHT**.
-  - **2.5D Board Projection:** Sprites render at **`56×56 px`** anchored to tile bottom-center (giving `+8 px` upward head overlap into the tile above for Fire Emblem / Duelyst depth), drawn in strict **`y`-sorted row order** (`y = 0 → 12`). Player units face right (`scaleX = +1`); Enemy units default to facing left (`scaleX = -1`), updating facing dynamically when moving horizontally or attacking.
+  - **2.5D Board Projection:** Sprites render at **`56×56 px`** anchored to tile bottom-center above the inline bottom bar, drawn in strict **`y`-sorted row order** (`y = 0 → 12`). Facing is strictly fixed by team: Player units **always face right** (`scaleX = +1`, behind = left tile `x - 1`) and Enemy units **always face left** (`scaleX = -1`, behind = right tile `x + 1`), providing clean directional clarity for `Backstab Lunge`.
 - **Shared Pre-Baked DNA Strip Cache (`ZombieSpriteCache`):**
   - Replaces the legacy per-card 60 FPS re-compositing loop in [index.html](file:///d:/Downloads/Cryptozombie%20demo%20package/Cryptozombie%20demo%20package/559-blockchain-midterm/index.html#L596-L651).
   - On first request for a `dna` + `animKey`, composites all 6 grayscale strips once using the exact existing `cosineGradient` + `multiply` + `destination-in` pipeline onto a single cached offscreen `448×64` `<canvas>` (`Map<string, HTMLCanvasElement>`).
-  - Every card (My Zombies, Marketplace, Squad Picker) and every unit on the `19×13` battle canvas renders in **1 `drawImage` call**, synchronized to a single shared animation clock.
+  - Every card (My Zombies, Marketplace, Squad Picker) and every unit on the `21×13` battle canvas renders in **1 `drawImage` call**, synchronized to a single shared animation clock.
 - **Extensible `SpriteController` (Walk-Cycle-Only v1, Zero-Refactor Drop-In for Future Sheets):**
   - Every animated unit owns a `SpriteController` reading from a declarative `ANIM_MANIFEST`:
     ```js
@@ -605,9 +603,9 @@ flowchart TD
     ```
   - In **v1**, all 5 states fall back cleanly to the user's existing `"walk"` spritesheet, differentiated by animation cadence and lightweight procedural polish (tile-to-tile smooth interpolation during `walk`, directional `10px` lunge + slash/cleave/push VFX arc during `attack`, `120ms` white/red flash + `3px` micro-shake during `hurt`, fade-out into pixel-art Gravestone during `ko`). Adding dedicated `attack`/`hurt`/`ko` PNG strips in v2 requires **only** registering their asset paths in `ANIM_MANIFEST`.
 - **Unit Tile Signifiers & Procedural Battlefield Art:**
-  - **On-Tile Unit HUD:** Ground faction ring (Player Cyan / Enemy Crimson, brighter when ready, dimmed `0.55` saturation/opacity after acting), compact class badge (`S` Scout / `T` Tank / `+` Support), crisp dual **HP bar (top) + EN bar (thin below HP)**, and tiny status pips (`SLW`/`SNR`/`VLN`/`WKN`/`DRN`/`THN`/`IMM`).
-  - **Procedural Crypt Board:** Deterministic per-tile seeded flagstone shading & subtle cracks (`19×13`), faint coordinate trim, glowing deployment zone borders (`x: 0..2` Player, `x: 16..18` Enemy).
-  - **3 Soul Wells (`(7,2)`, `(9,6)`, `(11,10)`):** Impassable pixel-art crypt obelisk/brazier on the center cell with pulsing soul flame, bordered 12-tile diamond zone tinted by active majority (`Cyan` / `Crimson` / `Amber Neutral`), and a live `+(R+1)` floating badge on each Well.
+  - **On-Tile Unit HUD:** Ground faction ring (Player Cyan / Enemy Crimson, brighter when ready, dimmed `0.55` saturation/opacity after acting), compact class badge (`S` Scout / `T` Tank / `+` Support) at bottom-left, crisp dual **HP bar + EN bar inline immediately to the right of the class badge** along the bottom edge (keeping the sprite head unobstructed), top-left ready dot, and tiny status pips (`SLW`/`SNR`/`VLN`/`WKN`/`DRN`/`IMM`/`DEF`/`ATK`/`MOV`).
+  - **Procedural Crypt Board:** Deterministic per-tile seeded flagstone shading & subtle cracks (`21×13`), faint coordinate trim, glowing deployment zone borders (`x: 0..2` Player, `x: 18..20` Enemy).
+  - **3 Soul Wells (`(8,2)`, `(10,6)`, `(12,10)`):** Impassable pixel-art crypt obelisk/brazier on the center cell with pulsing soul flame, bordered 12-tile diamond zone tinted by active majority (`Cyan` / `Crimson` / `Amber Neutral`), and a live `+(R+1)` floating badge on each Well.
   - **Gravestones:** Procedural pixel-art carved headstone with team-colored ribbon and bold centered respawn countdown (`3` → `2` → `1`).
   - **Combat VFX (Visual-Only v1, Zero Web Audio):** Slash/cleave arcs, knockback dust trails, collision impact starbursts, buff/debuff rising aura rings, Soul Essence orbs drifting toward the top bar on tick, and floating numbers (`-42`, `COLLISION -18`, `VULN`, `+4 ESSENCE`, `REVIVED!`).
 
@@ -625,11 +623,11 @@ The **Battle Arena** tab (`#battle`) runs a clean 5-state UI machine:
      - **AI Presets (4 Tiers):** Tier 0 *Crypt Initiates* (`Lv 1–2 · 80/30 XP`), Tier 1 *Tomb Vanguard* (`Lv 6–8 · 120/45 XP`), Tier 2 *Dread Coven* (`Lv 13–15 · 160/60 XP`), Tier 3 *Lich King's Legion* (`Lv 19–20 · 200/75 XP`) — selecting any tier previews all 5 enemy zombies (class, level, trait, skills).
      - **Wallet PvP (Async 5v5):** Address input (plus quick-pick dropdown of seeded/recent wallets) → loads target wallet's zombies → choose 5 (or auto-pick top 5) → displays dynamically computed XP tier bracket.
    - **Primary CTA:** **`Start 5v5 Battle (Gas Only)`** → executes `startPresetBattle` or `startWalletBattle` via `WalletBridge`.
-3. **`DEPLOY` (Pre-Battle Counter-Deployment on Live `19×13` Canvas):**
-   - Enemy AI units are already visibly placed in `x: 16..18` (clickable/hoverable to inspect stats & skills before deploying).
+3. **`DEPLOY` (Pre-Battle Counter-Deployment on Live `21×13` Canvas):**
+   - Enemy AI units are already visibly placed in `x: 18..20` (clickable/hoverable to inspect stats & skills before deploying).
    - Player's left `3×13` zone (`x: 0..2`) illuminates; player places their 5 units from the bottom tray (click-to-place, click-to-swap, plus **`Auto-Deploy`** button).
    - Once all 5 units are positioned → **`Begin Battle`** unlocks and starts Round 1 (Player Turn).
-4. **`COMBAT` (Active `19×13` Tactical HUD + Mirrored 500-Point Essence Race Bar):**
+4. **`COMBAT` (Active `21×13` Tactical HUD + Mirrored 500-Point Essence Race Bar):**
    - **Unified 500-Point Mirrored Influence/Essence Race Bar (Top of HUD):**
      - Spans the full arena header width representing **`500` total points split at the exact center `250` Victory Line**:
        - **Left Half (`0 → 250`, Player Cyan):** Solid bar fills **left-to-center** for current Player Essence. Directly ahead of the solid edge, a **semi-transparent striped preview segment** (`rgba(56, 189, 248, 0.40)`) extends toward center showing the exact **projected next-turn Essence gain** (`+2` per living non-Soul-Drained player unit inside a Soul Well + `+(R + 1)` per player-controlled Well).
@@ -637,7 +635,7 @@ The **Battle Arena** tab (`#battle`) runs a clean 5-state UI machine:
        - **Numeric Callouts & Lethal Telegraph:** Left readout `YOU 112 (+16) / 250`, right readout `250 / (+12) 98 ENEMY`, center `250` Victory Crest (pulses gold/warning whenever either team's projected semi-transparent segment reaches or crosses the `250` center line!).
        - Updates **live in real time** after every move, push, kill, revive, or Soul Drain so the player immediately sees the exact point swing of every tactical play.
    - **Combat Controls & v1 UX Polish (Strictly Visual, No Audio):**
-     - **Undo Move:** If the currently selected zombie has moved this turn but has **not** yet executed a skill or basic attack, clicking **`Undo Move`** (or pressing `Esc` / `Z`) restores it to its turn-start tile and refunds its Move. (Once an action executes, Undo locks for that unit.)
+     - **Full-Turn Undo (`Z` / `Ctrl+Z`):** Every move, skill/attack, and wait during the player's turn pushes a lightweight state snapshot onto `state.undoStack`, letting the player step back all the way to the start of the turn (rolling back positions, HP/EN, statuses, gravestones, bonus Essence, `actionLog`, and Combat Log entries; cleared on `End Turn`).
      - **AI Playback Speed (`1× / 2×`):** Toggle button in the top bar switching enemy turn animation pacing between `1×` (`~450 ms/step`) and `2×` (`~220 ms/step`).
      - **Rich Hover Previews:** Hovering a target tile with a skill armed previews exact deterministic damage (`K=25`), `Vulnerable` multiplier, **Lethal** skull tag, push trajectory arrow + collision damage warning, or Well control flip preview.
 5. **`SUMMARY` (Post-Battle Settlement Modal):**
@@ -647,29 +645,26 @@ The **Battle Arena** tab (`#battle`) runs a clean 5-state UI machine:
 #### Combat HUD Wireframe (Expanded `1360px` Desktop Layout)
 ```text
 +-----------------------------------------------------------------------------------------+
-|  YOU  112 (+16)                               250                              (+12) 98 |
-|  [=============:::::                         | |                      :::::==========]  |
-|   ^ solid cyan  ^ semi-transparent next-tick  ^ 250 WIN LINE   next-tick ^  solid red ^ |
-|  Round 5 (+6/Well) · Wells: [NW: YOU] [C: NEUTRAL] [SE: ENEMY]                          |
-|  Turn: PLAYER (3/5 Ready)   [Undo Move (Z)]  [AI Speed: 1x]  [End Turn]  [Abandon]      |
+|  YOU  112 (+16)                      Round 5 · +6/Well                         (+12) 98 |
+|  [=============:::::                         |250|                    :::::==========]  |
+|   ^ solid cyan  ^ semi-transparent next-tick  ^ WIN LINE   next-tick ^     solid red ^  |
+|  Wells: [NW: YOU] [C: NEUTRAL] [SE: ENEMY]                                              |
+|  PLAYER (3/5 Ready)             [Undo (Z)]  [AI Speed: 1x]  [End Turn]  [Abandon]       |
 +-------------------------------------------------------------+---------------------------+
-|                                                             | UNIT INSPECTOR            |
+|                                                             | UNIT INSPECTOR (full)     |
 |                                                             | [Sprite] Bone Crusher #12 |
-|                                                             | [TANK]  Ossified (++DEF)  |
-|             19 x 13 TACTICAL CANVAS (912 x 624)             | HP  148 / 165 [=======  ] |
-|                                                             | EN   92 / 115 [======   ] |
-|   - 48x48 tiles, 56x56 y-sorted DNA walk-cycle sprites      | ATK 11 | DEF 21 | MOV 5   |
-|   - Soul Wells at (7,2), (9,6), (11,10) w/ 12-tile aura     | Status: [Thorns 2t]       |
-|   - Click unit -> Blue BFS tiles -> Pick skill -> Red AoE   +---------------------------+
-|   - Hover enemy -> Exact dmg + Push arrow + Collision dmg   | COMBAT LOG (scrollable)   |
-|                                                             | R5: Bone Crusher used     |
-|                                                             |  Battering Ram -> Wraith  |
-|                                                             |  -22 dmg, Push 2 (-14 col)|
-|                                                             | R5: Center Well -> YOU    |
+|             21 x 13 TACTICAL CANVAS (1008 x 624)            | [TANK]  Ossified (++DEF)  |
+|                                                             | HP  148 / 165 [=======  ] |
+|   - 48x48 tiles, 56x56 y-sorted DNA walk-cycle sprites      | EN   92 / 115 [======   ] |
+|   - Inline bottom-left Class badge + HP/EN bars             | ATK 11 | DEF 21 | MOV 5   |
+|   - Soul Wells at (8,2), (10,6), (12,10) w/ 12-tile aura    | Status: [DEF+ 2t] [IMM 2t]|
+|   - Click unit -> Blue BFS tiles -> Pick skill -> Red AoE   | Skills: Shove / Ram /     |
+|   - Hover enemy -> Exact dmg + Push arrow + Collision dmg   |         Crypt Bulwark     |
 +-------------------------------------------------------------+---------------------------+
-| SELECTED: Bone Crusher | [Basic 0EN] [Shove 20EN] [Battering Ram 45EN] [Bulwark 75EN]   |
-| Preview: "Battering Ram -> 24 dmg + Push 2 (+14 collision into Center Well pillar)"     |
-+-----------------------------------------------------------------------------------------+
+| Bone Crusher [EN 92/115] | [Basic 0] [Shove 20] [Ram 45]    | COMBAT LOG (scrollable,   |
+|   [Bulwark 75] [Wait (W)]                                   | aligned flush w/ bottom   |
+| Preview: "Battering Ram -> 24 dmg + Push 2 (+14 collision)" | of Unit Actions dock)     |
++-------------------------------------------------------------+---------------------------+
 ```
 
 ---
@@ -695,7 +690,7 @@ Both **My Zombies** and **Marketplace** reuse `BattleEngine.getZombieBuild(dna)`
 ### 7.6 Frontend & Engine Node Test Coverage
 In addition to the Truffle smart contract suites in Section 6.7 and the 4 existing Node test suites (`tests/*.test.js`), add two pure-Node battle test suites:
 - **`tests/battle-engine.test.js`:** DNA derivation parity vectors (matching `ZombieBattleArena.sol` across all 3 classes, 12 traits, skill slots, Lv 1–20 + Lv 25 clamping), BFS pass-through & impassable Soul Well centers, `K=25` damage & `Vulnerable` math, push collision (`10%` Max HP terrain & dual-unit zombie collision), lethal push gravestone placement, 3-turn gravestone respawn, non-sticky Well scoring & `R+1` escalation, `getProjectedNextTick()`, `Undo Move` rollback, and deterministic `computeReplayHash()`.
-- **`tests/battle-ai.test.js`:** Deterministic Phase 0 deployment on `x: 16..18`, zero-RNG repeatability across repeated runs, `WIN_NOW` / `DENY_LETHAL` urgency transitions, anti-deathball Well splitting, `Necrotic Surge` revive-first activation order, push-out-of-Well vs cross-buffer-hazard avoidance, and `< 10 ms` full 5-unit turn execution benchmark.
+- **`tests/battle-ai.test.js`:** Deterministic Phase 0 deployment on `x: 18..20`, zero-RNG repeatability across repeated runs, `WIN_NOW` / `DENY_LETHAL` urgency transitions, anti-deathball Well splitting, `Necrotic Surge` revive-first activation order, push-out-of-Well vs cross-buffer-hazard avoidance, and `< 10 ms` full 5-unit turn execution benchmark.
 
 ---
 
@@ -704,10 +699,10 @@ In addition to the Truffle smart contract suites in Section 6.7 and the 4 existi
 All 4 planned deep-dives are now **locked** and ready for phased implementation:
 
 1. **Deep-Dive 1 — Skill Pools, Traits/Natures, Combat Math & Zone Scoring (`[LOCKED]`):**
-   - Locked 12 `++ / +` (`+12% / +5%`) DNA Traits, fixed `MOV` (`7 / 5 / 5`), ~15% DNA variance, Lv 1–20 stat curves, hyperbolic combat math ($K = 25$), `20 / 45 / 75` EN economy (`15 + 20%` hybrid regen, `75%` starting EN), 21-skill class pools (12 loadouts/class, zero healing, zero AoE push), `19×13` diagonal Soul Wells, non-sticky active capture, and flat global round escalation (`+(R + 1)` per controlled Well).
+   - Locked 12 `++ / +` (`+12% / +5%`) DNA Traits, fixed `MOV` (`7 / 5 / 5`), ~15% DNA variance, Lv 1–20 stat curves, hyperbolic combat math ($K = 25$), `20 / 45 / 75` EN economy (`15 + 20%` hybrid regen, `75%` starting EN), 21-skill class pools (12 loadouts/class, zero healing, zero AoE push), `21×13` diagonal Soul Wells, non-sticky active capture, and flat global round escalation (`+(R + 1)` per controlled Well).
 2. **Deep-Dive 2 — Enemy AI Behavior (`[LOCKED]`):**
-   - Locked single unified deterministic 5v5 tactical AI (zero RNG, `< 10 ms` turn eval), visible-first class-aware deployment on `x: 16..18`, 3-layer turn pipeline (lightweight Enemy Danger Map + Squad Macro Well Planner with `WIN_NOW`/`DENY_LETHAL`/`STANDARD` anti-deathball splits tied to `WellControlBonus(R) = R + 1` + 4-phase synergy activation order), `Move → Act` / `Act → Move` utility scoring with pillar-backed positioning, enemy-into-enemy vs friendly-fire collision evaluation, lethal push gravestone ejection, cross-buffer push safety, and skill-specific heuristics for all 21 skills.
+   - Locked single unified deterministic 5v5 tactical AI (zero RNG, `< 10 ms` turn eval), visible-first class-aware deployment on `x: 18..20`, 3-layer turn pipeline (lightweight Enemy Danger Map + Squad Macro Well Planner with `WIN_NOW`/`DENY_LETHAL`/`STANDARD` anti-deathball splits tied to `WellControlBonus(R) = R + 1` + 4-phase synergy activation order), `Move → Act` / `Act → Move` utility scoring with pillar-backed positioning, enemy-into-enemy vs friendly-fire collision evaluation, lethal push gravestone ejection, cross-buffer push safety, and skill-specific heuristics for all 21 skills.
 3. **Deep-Dive 3 — Smart Contract, Migration & Test Architecture (`[LOCKED]`):**
    - Locked 2-contract split (`ZombieMarketplace` minimal battle hooks + standalone `ZombieBattleArena.sol`, solc `0.4.25` optimizer enabled, EIP-170 `< 24 KB` safe, struct backward-compatible), strictly **5v5** free gas-only battles with `abandonBattle()` escape hatch and Marketplace-vs-Battle lock safety, **5 free mints/wallet** (`createRandomZombie` + 1-tx `mintStarterSquad`) plus `0.01 ETH` `mintExtraZombie`, tier-scaled XP (`80 + 20*(L-1)`, `4,940 XP` total, ~36–41 wins to Lv 20, instant Lv 1→2 first win), **4 curated Lv 1–20 5v5 AI squads** on `accounts[6..9]` + Wallet-vs-Wallet async 5v5 with **zero offline loss penalty** for defending teams, ~60-second presentation talking points, and full Truffle + Node parity test plan.
 4. **Deep-Dive 4 — Frontend Battle Arena Architecture & Asset Spec (`[LOCKED]`):**
-   - Locked 4-file UMD/IIFE modular JS architecture (`battle-engine.js`, `battle-ai.js`, `battle-renderer.js`, `battle-ui.js`), expanded `1360px` Battle tab layout with `912×624` (`48×48` tile) canvas + `280px` Inspector/Log sidebar + unified **500-point mirrored Essence Race Bar** (left-to-center Player / right-to-center Enemy toward the `250` midpoint with live semi-transparent next-turn gain projections), fixed semantic canvas team colors (Cyan / Crimson / Amber) paired with live 10-theme CSS chrome, shared pre-baked `448×64` DNA sprite strip cache + extensible walk-cycle-only v1 `SpriteController`, compact upgraded collector cards with visible 3-skill chips & Marketplace class filter, and visual-only v1 polish (**Undo Move** + **AI Speed `1×/2×`**).
+   - Locked 4-file UMD/IIFE modular JS architecture (`battle-engine.js`, `battle-ai.js`, `battle-renderer.js`, `battle-ui.js`), expanded `1360px` Battle tab layout with `1008×624` (`21×13 × 48×48` tile) canvas + `280px` full-height Inspector/Log sidebar (flush with bottom of Skill Dock) + unified **500-point mirrored Essence Race Bar** (left-to-center Player / right-to-center Enemy toward the `250` midpoint with live semi-transparent next-turn gain projections), fixed semantic canvas team colors (Cyan / Crimson / Amber) paired with live 10-theme CSS chrome, shared pre-baked `448×64` DNA sprite strip cache + extensible walk-cycle-only v1 `SpriteController`, compact upgraded collector cards with visible 3-skill chips & Marketplace class filter, and visual-only v1 polish (**Undo Move** + **AI Speed `1×/2×`**).

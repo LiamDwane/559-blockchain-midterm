@@ -55,8 +55,6 @@
     damageScale: 55,
     damageSquishyMult: 1.2,
     damageContestedWellMult: 1.35,
-    thornsReflectScale: 45,
-    thornsLethalPenalty: 80,
 
     // V_push
     ejectFromWellBase: 55,
@@ -120,7 +118,7 @@
   var TMP_OPP_AFTER = new Int8Array(3);
 
   // =========================================================================
-  // Phase 0: Deterministic Pre-Battle Deployment (x: 16..18 for Enemy)
+  // Phase 0: Deterministic Pre-Battle Deployment (x: 18..20 for Enemy)
   // =========================================================================
 
   function classRolePriority(classId) {
@@ -208,10 +206,10 @@
     }
 
     var isEnemy = t === "enemy";
-    var frontX = isEnemy ? 16 : 2;
-    var midX = isEnemy ? 17 : 1;
+    var frontX = isEnemy ? BE.ENEMY_DEPLOY_ZONE.minX : BE.PLAYER_DEPLOY_ZONE.maxX;
+    var midX = isEnemy ? (BE.ENEMY_DEPLOY_ZONE.minX + 1) : (BE.PLAYER_DEPLOY_ZONE.maxX - 1);
 
-    // Anchor 1: Center Front (16, 6) [mirror: (2, 6)] — primary Tank or highest-HP frontline
+    // Anchor 1: Center Front (18, 6) [mirror: (2, 6)] — primary Tank or highest-HP frontline
     var u1 = takeBest(function (u) { return u.classId === 1; }) || takeHighestHp();
     if (u1) {
       var pos1 = pickOpenDeployTile(t, [{ x: frontX, y: 6 }], assigned);
@@ -454,7 +452,7 @@
         }
 
         if (AOE_SKILL_IDS[sk.id]) {
-          if (sk.shape === "cleave_front_3") hasFrontCleave = true;
+          if (sk.shape === "cleave_front_4") hasFrontCleave = true;
           if (sk.shape === "cross_4") hasCrossAoE = true;
         }
         if (sk.pushDistance && sk.pushDistance > maxPushDist) {
@@ -491,7 +489,7 @@
           }
         }
 
-        // Front 3-tile cleave threat
+        // Front 4-tile triangle cleave threat
         if (hasFrontCleave) {
           for (var cd = 0; cd < 4; cd++) {
             var dir = DIRS[cd];
@@ -500,9 +498,11 @@
             var c1x = fx, c1y = fy;
             var c2x = fx - dir.dy, c2y = fy + dir.dx;
             var c3x = fx + dir.dy, c3y = fy - dir.dx;
+            var c4x = fx + dir.dx, c4y = fy + dir.dy;
             if (BE.inBounds(c1x, c1y) && !BE.isWellCenter(c1x, c1y)) ENEMY_CLEAVE_MARK[c1y * W_GRID + c1x] = 1;
             if (BE.inBounds(c2x, c2y) && !BE.isWellCenter(c2x, c2y)) ENEMY_CLEAVE_MARK[c2y * W_GRID + c2x] = 1;
             if (BE.inBounds(c3x, c3y) && !BE.isWellCenter(c3x, c3y)) ENEMY_CLEAVE_MARK[c3y * W_GRID + c3x] = 1;
+            if (BE.inBounds(c4x, c4y) && !BE.isWellCenter(c4x, c4y)) ENEMY_CLEAVE_MARK[c4y * W_GRID + c4x] = 1;
           }
         }
 
@@ -875,7 +875,7 @@
       var mov = u.hasMoved ? 0 : BE.getEffectiveMov(u);
       var dash = 0;
       if (u.skillIds.indexOf("ghoul_rush") !== -1 && u.en >= 45) dash = 3;
-      else if (u.skillIds.indexOf("execution_lunge") !== -1 && u.en >= 75) dash = Math.max(dash, 2);
+      else if (u.skillIds.indexOf("backstab_lunge") !== -1 && u.en >= 75) dash = Math.max(dash, 2);
       if (BE.manhattan(u.x, u.y, enemy.x, enemy.y) <= mov + dash + 1) {
         return true;
       }
@@ -1202,7 +1202,6 @@
     var targets = targetObj.targets; // array of living enemy units
     var casterX = targetObj.dashTo ? targetObj.dashTo.x : actX;
     var casterY = targetObj.dashTo ? targetObj.dashTo.y : actY;
-    var totalReflected = 0;
     var allyFollowUpCount = 0;
 
     for (var ti = 0; ti < targets.length; ti++) {
@@ -1210,8 +1209,8 @@
       var pct = sk.multiplier;
       if (sk.id === "rotting_slash" && !hasAdjacentAllyOfTarget(state, enemy)) {
         pct = sk.isolatedMultiplier;
-      } else if (sk.id === "execution_lunge" && enemy.hp * 2 < enemy.maxHp) {
-        pct = sk.executeMultiplier;
+      } else if (sk.id === "backstab_lunge" && BE.isStrikingFromBehind(casterX, casterY, enemy)) {
+        pct = sk.backstabMultiplier;
       }
 
       var effDef = BE.getEffectiveDef(enemy, sk.ignoreDefPct ? { ignoreDefPct: sk.ignoreDefPct } : null);
@@ -1219,11 +1218,6 @@
       var enemyWell = BE.getWellIndexForTile(enemy.x, enemy.y);
       var isSquishy = enemy.classId === 0 || enemy.classId === 2;
       var lethalStrike = dmg >= enemy.hp;
-
-      // Bone Thorns reflection
-      if (sk.isMelee && enemy.statuses.boneThorns) {
-        totalReflected += Math.floor((dmg * enemy.statuses.boneThorns.pct) / 100);
-      }
 
       // Push evaluation
       var pushInfo = null;
@@ -1395,14 +1389,6 @@
       }
     }
 
-    // Bone Thorns reflection penalty
-    if (totalReflected > 0) {
-      vCombat -= Math.floor((totalReflected * W.thornsReflectScale) / unit.maxHp);
-      if (totalReflected >= unit.hp) {
-        vCombat -= W.thornsLethalPenalty;
-      }
-    }
-
     // Determine Layer 3 Synergy Phase
     if ((sk.id === "plague_miasma" || sk.id === "enervate_cleave") && allyFollowUpCount > 0) {
       synergyPhase = 2;
@@ -1564,18 +1550,21 @@
           continue;
         }
 
-        if (csk.shape === "cleave_front_3") {
+        if (csk.shape === "cleave_front_4") {
           for (var di = 0; di < 4; di++) {
             var dir = DIRS[di];
             var fx = destX + dir.dx;
             var fy = destY + dir.dy;
+            var f2x = fx + dir.dx;
+            var f2y = fy + dir.dy;
             var hitList = [];
             for (var ei2 = 0; ei2 < enemies.length; ei2++) {
               var en2 = enemies[ei2];
               if (
                 (en2.x === fx && en2.y === fy) ||
                 (en2.x === fx - dir.dy && en2.y === fy + dir.dx) ||
-                (en2.x === fx + dir.dy && en2.y === fy - dir.dx)
+                (en2.x === fx + dir.dy && en2.y === fy - dir.dx) ||
+                (en2.x === f2x && en2.y === f2y)
               ) {
                 hitList.push(en2);
               }
@@ -1821,18 +1810,21 @@
               });
             }
           }
-        } else if (bsk.shape === "cleave_front_3") {
+        } else if (bsk.shape === "cleave_front_4") {
           for (var bd = 0; bd < 4; bd++) {
             var bdir = DIRS[bd];
             var bfx = origX + bdir.dx;
             var bfy = origY + bdir.dy;
+            var bf2x = bfx + bdir.dx;
+            var bf2y = bfy + bdir.dy;
             var bHits = [];
             for (var be2 = 0; be2 < enemies.length; be2++) {
               var ben = enemies[be2];
               if (
                 (ben.x === bfx && ben.y === bfy) ||
                 (ben.x === bfx - bdir.dy && ben.y === bfy + bdir.dx) ||
-                (ben.x === bfx + bdir.dy && ben.y === bfy - bdir.dx)
+                (ben.x === bfx + bdir.dy && ben.y === bfy - bdir.dx) ||
+                (ben.x === bf2x && ben.y === bf2y)
               ) {
                 bHits.push(ben);
               }

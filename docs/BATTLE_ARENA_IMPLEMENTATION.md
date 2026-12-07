@@ -70,13 +70,13 @@ Both contracts have > 11 KB of remaining EIP-170 headroom.
 | `10` | `1` | Iron Ossuary | `6` | `6789123456782100` | Tank | Ossified (`++DEF, +HP`) | Bone Slam / Grave Anchor / Colossus Punt |
 | `11` | `1` | Crypt Warden | `6` | `7891234567894200` | Tank | Hulking (`++HP, +ATK`) | Shove Strike / Battering Ram / Colossus Punt |
 | `12` | `1` | Dusk Reaver | `7` | `8912345678912600` | Scout | Vicious (`++ATK, +DEF`) | Rotting Slash / Reaping Arc / Soul Siphon |
-| `13` | `1` | Soul Weaver | `7` | `9123456789124300` | Support | Restless (`++EN, +ATK`) | Wither Touch / Dark Empowerment / Necrotic Surge |
-| `14` | `1` | Hex Cantrip | `8` | `1928374655642800` | Support | Spectral (`++EN, +DEF`) | Cursed Sweep / Enervate Cleave / Rite of Frenzy |
+| `13` | `1` | Soul Weaver | `7` | `9123456789124300` | Support | Restless (`++EN, +ATK`) | Withering Touch / Dark Empowerment / Necrotic Surge |
+| `14` | `1` | Hex Cantrip | `8` | `1928374655642800` | Support | Spectral (`++EN, +DEF`) | Cursed Sweep / Enervating Cleave / Rite of Frenzy |
 | `15` | `2` | Marrow Titan | `13` | `2837465564735900` | Tank | Putrid (`++HP, +DEF`) | Shove Strike / Mire Stomp / Colossus Punt |
 | `16` | `2` | Night Ripper | `13` | `3746556473821200` | Scout | Frenzied (`++ATK, +EN`) | Marrow Pierce / Reaping Arc / Soul Siphon |
 | `17` | `2` | Wraith Blade | `14` | `4655647382914800` | Scout | Frenzied (`++ATK, +EN`) | Marrow Pierce / Reaping Arc / Execution Lunge |
-| `18` | `2` | Plague Matron | `14` | `5564738291191600` | Support | Spectral (`++EN, +DEF`) | Wither Touch / Plague Miasma / Necrotic Surge |
-| `19` | `2` | Dread Oracle | `15` | `6473829119134200` | Support | Restless (`++EN, +ATK`) | Cursed Sweep / Enervate Cleave / Rite of Frenzy |
+| `18` | `2` | Plague Matron | `14` | `5564738291191600` | Support | Spectral (`++EN, +DEF`) | Withering Touch / Plague Miasma / Necrotic Surge |
+| `19` | `2` | Dread Oracle | `15` | `6473829119134200` | Support | Restless (`++EN, +ATK`) | Cursed Sweep / Enervating Cleave / Rite of Frenzy |
 | `20` | `3` | Lich Bulwark | `19` | `7382911928377200` | Tank | Petrified (`++DEF, +EN`) | Shove Strike / Grave Anchor / Crypt Bulwark |
 | `21` | `3` | Obsidian Juggernaut | `19` | `8291192837462700` | Tank | Hulking (`++HP, +ATK`) | Bone Slam / Grave Anchor / Colossus Punt |
 | `22` | `3` | Soul Harvester | `20` | `9119283746556100` | Scout | Frenzied (`++ATK, +EN`) | Marrow Pierce / Ghoul Rush / Soul Siphon |
@@ -226,3 +226,47 @@ No breaking deviations from [BATTLE_ARENA_DESIGN.md](./BATTLE_ARENA_DESIGN.md) w
    When `Soul Siphon` harvests `+4` Bonus Soul Essence inside a Soul Well and pushes the acting team's score to `>= 250`, `executeSkill()` immediately marks the battle ended with that team as winner (matching Section 5's `+150` immediate-win heuristic while remaining consistent with end-of-turn `>= 250` checks).
 5. **Mirrored Player Deployment Helper (`BattleAI.deploySquad(state, "player")`):**  
    `BattleAI.computeDeployment` and `BattleAI.deploySquad` support both `"enemy"` (`x: 16..18`) and mirrored `"player"` (`x: 0..2`) placement so Phase 3's **Auto-Deploy** button and AI-vs-AI test harnesses can reuse the same deterministic formation logic.
+
+---
+
+## Phase 3: Canvas Renderer, Battle Arena UI & My Zombies / Marketplace Card Upgrades
+
+**Status:** Complete & Verified (45/45 Node tests passing across all 7 suites in `tests/`, zero regressions, strictly visual with zero Web Audio)
+
+### 1. Files Added & Modified
+
+| Action | File | Summary of Changes |
+| :--- | :--- | :--- |
+| **Added** | `battle-renderer.js` | UMD/IIFE Canvas 2D renderer & shared pre-baked `448×64` DNA sprite strip cache (`BattleRenderer.ZombieSpriteCache`) reused across My Zombies, Marketplace, Squad Picker, Inspector, and Battle Canvas via a single shared card animation loop; extensible walk-cycle-only v1 `SpriteController` (`ANIM_MANIFEST` hooks for `idle`/`walk`/`attack`/`hurt`/`ko` + slide/lunge/flashShake/crumbleToGrave procedural juice); `912×624` (`19×13 × 48×48` tile) procedural crypt flagstone map with `y`-sorted `56×56` 2.5D projection; 3 impassable Soul Well obelisks (`(7,2)`, `(9,6)`, `(11,10)`) with 12-tile diamond auras and `+(R+1)` badges; pixel-art gravestones with `3/2/1` countdowns; fixed semantic team colors (Player Cyan `#38bdf8` / Enemy Crimson `#f43f5e` / Neutral Amber `#fbbf24`); live `arena:themechange` CSS palette reader; reach/AoE/dash/push-collision hover previews; and visual-only combat VFX + floating combat text. |
+| **Added** | `battle-ui.js` | UMD/IIFE 5-state Battle Arena controller (`RECOVERY → LOBBY → DEPLOY → COMBAT → SUMMARY`): automatic active-battle recovery with `localStorage` snapshot resume or `abandonBattle()` unlock; 5v5 squad picker with live class composition summary, live cooldown timers, `< 5` zombie onboarding strip, 4 curated AI Preset loaders, and async Wallet PvP loader with dynamic XP bracket calculation; visible enemy-first counter-deployment (`x: 16..18` vs `x: 0..2`) + `Auto-Deploy`; unified **500-point mirrored Essence Race Bar** (left-to-center Player / right-to-center Enemy toward `250` midpoint with live semi-transparent striped next-turn projections & lethal pulse); `280px` right Unit Inspector & scrollable Combat Log sidebar; bottom Skill Action Dock (`1–4` hotkeys, all 8 skill targeting shapes, Move→Act & Act→Move); `Undo Move` (`Esc`/`Z` or button); `AI Speed 1×/2×` sequential playback; and `CryptoZombiesWalletBridge` tx orchestration (`startPresetBattle`, `startWalletBattle`, `completeBattle`, `abandonBattle`, `mintStarterSquad`). |
+| **Modified** | `index.html` | Loaded the 4 battle scripts in Section 7.1 order (`battle-engine.js` → `battle-ai.js` → `battle-renderer.js` → `battle-ui.js`); expanded `.app-container.battle-wide` (`1360px`) only when `#battle` is active; emitted `arena:themechange` from `applyTheme()`; wired My Zombies & Marketplace to `BattleEngine.getZombieProfile()` and `BattleRenderer.ZombieSpriteCache`; upgraded collector cards with Class/Trait pills, inline 5-stat strip, visible 3-skill chips with tooltips, XP bar / `LV 20 STAT CAP`, `In Battle` lock guard on List & Rename, `Level Up (0.001 ETH · Demo)` label, 5-free-mint counter + 1-tx `Mint Starter Squad (Free)` + `0.01 ETH` `Mint Extra Zombie` toolbar, and Marketplace Class filter dropdown (`#filterMarketplaceClass`), preserving all `AmmarNFTIntegration` hooks. |
+| **Modified** | `style.css` | Added `.app-container.battle-wide { max-width: 1360px; }`, compact collector card styles (Class/Trait pills, inline 5-stat strip, 3-skill chips, XP bar, `In Battle` badge), and full responsive styling for all 5 Battle Arena states, 500-point mirrored Essence Race Bar with striped next-turn projections & `@keyframes lethalPulse`, `912×624` responsive `<canvas>`, `280px` Inspector/Log sidebar (stacking below Skill Dock at `< 1180px`), and post-battle Summary modal. |
+| **Added** | `tests/battle-ui-renderer.test.js` | 5 Node tests verifying `index.html` script order, inline JS syntax, zero Web Audio usage, `BattleRenderer` geometry/palette/`ANIM_MANIFEST`/`SpriteController`/mock Canvas rendering, `BattleUI` Essence Race Bar & Wallet PvP bracket math, and full 5-state `RECOVERY → LOBBY → DEPLOY → COMBAT → SUMMARY` + `Resume Match` + `WalletBridge` tx orchestration (`abandonBattle`, `startPresetBattle`, `completeBattle`, `startWalletBattle`). |
+| **Modified** | `docs/BATTLE_ARENA_IMPLEMENTATION.md` | Appended this Phase 3 implementation log (`docs/BATTLE_ARENA_DESIGN.md`, `wallet-bridge.js`, `marketplace-adapter.js`, and `ammar-marketplace-ui.js` left untouched). |
+
+### 2. Verification Results
+
+| Command | Result | Details |
+| :--- | :---: | :--- |
+| `node --check battle-renderer.js` & `battle-ui.js` | **PASS** | Clean syntax check (plus `vm.Script` parse check on inline `<script>` in `index.html`). |
+| `node --test tests\*.test.js` | **PASS (45/45)** | All 4 existing wallet/marketplace suites (20/20), `battle-engine.test.js` (12/12), `battle-ai.test.js` (8/8), and `battle-ui-renderer.test.js` (5/5) pass with zero regressions. |
+
+### 3. Post-Playtest Refinements
+1. **Timed Walk Completion Fix (`battle-renderer.js`):** Fixed `SpriteController.sample()` so timed looping animations (`walk`, `durationMs > 0`) complete cleanly, resolve `playUnitAnim()`, and return to `"idle"` (plus added a defensive timeout guard and prior-callback settlement in `play()`).
+2. **`21×13` Map Expansion (`1008×624`):** Added 1 column on both left and right edges (`GRID_WIDTH = 21`, `273` cells, center `(10, 6)`), keeping 3-wide margin deploy zones (`x: 0..2` Player, `x: 18..20` Enemy) and Soul Wells at the same offsets from center (`(8, 2)`, `(10, 6)`, `(12, 10)`). Updated `BATTLE_ARENA_DESIGN.md`, `battle-engine.js`, `battle-ai.js`, `battle-renderer.js`, `battle-ui.js`, `style.css`, and all Node tests.
+3. **On-Tile & Combat HUD Polish:** Moved dual HP/EN bars inline immediately to the right of the bottom-left Class badge; highlighted **Wait (`W`)** when a moved unit has no valid targets; kept selected unit `EN` pill beside skill costs while removing redundant `MOV`/Class duplication from the bottom dock; stretched the `280px` Unit Inspector & Combat Log sidebar flush with the bottom of the Unit Actions dock with full unclipped Inspector height.
+4. **Combat Balance & Facing Pass (`ZombieBattleArena.sol`, `battle-engine.js`, `battle-ai.js`, `battle-renderer.js`, `battle-ui.js`):**
+   - Removed **Bone Thorns** from `Crypt Bulwark` (now cleanly grants `+50% DEF` + `Push Immunity` for 2 turns).
+   - Reworked Scout Signature `Execution Lunge` → **`Backstab Lunge`** (`280%` base ATK, `400%` if striking from behind — the tile closer to the target's deployment zone).
+   - Locked team sprite facing strictly: Player units **always face right** (`+1`, behind = `x - 1`), Enemy units **always face left** (`-1`, behind = `x + 1`).
+   - Normalized `EN` scaling across all 3 classes to `85 + 3 * L` (`85 → 142` base, Lv 1 min `79 >= 75`) and aligned Support `HP` (`52 + (5 * L) / 2`) & `DEF` (`5 + (2 * L) / 5`) scaling with Scout in both `ZombieBattleArena.sol` and `battle-engine.js`.
+5. **Skill Renames & 4-Tile Forward-Triangle Cleaves (`battle-engine.js`, `battle-ai.js`, `battle-ui.js`, `battle-renderer.js`):**
+   - Renamed Support skills `Enervate Cleave` → **`Enervating Cleave`** and `Wither Touch` → **`Withering Touch`** (keeping internal IDs `enervate_cleave` / `wither_touch` for snapshot compatibility).
+   - Expanded all 4 directional cleave skills (`Reaping Arc`, `Cursed Sweep`, `Plague Miasma`, `Enervating Cleave`) from `cleave_front_3` to **`cleave_front_4`** — adding the forward-tip tile 2 squares ahead `(cx + 2*dx, cy + 2*dy)` to form a 4-tile forward triangle, updated AI Danger Map + Move/Act/Act-Move evaluators, and flashed the full 4-tile triangle VFX on execution.
+6. **Hover-Driven Unit Inspector & Enemy Threat Movement Range (`battle-ui.js`, `battle-renderer.js`, `style.css`):**
+   - Unit Inspector now dynamically follows whichever unit is hovered on the canvas and immediately reverts when the cursor leaves the unit's tile (or canvas) to its default state: the selected player unit when its bottom action bar is shown, or a clean blank placeholder (with stabilized desktop `min-height: 430px` so the Combat Log never jumps).
+   - Clicking any living enemy unit (in both DEPLOY and COMBAT, when not executing an armed skill) highlights its effective BFS movement range (`enemyReachableTiles`) in Enemy Crimson (`rgba(244, 63, 94, 0.24)`) with crimson corner brackets for easy threat assessment; clicking the enemy again, clicking an empty tile, right-clicking, or pressing `Esc` clears it.
+7. **Full-Turn Undo Stack (`battle-engine.js`, `battle-ui.js`):**
+   - Replaced single pre-action `undoSnapshot` with a lightweight per-turn `state.undoStack` capturing moves, skills/attacks, and waits all the way back to the start of the turn (restoring all 10 unit states, HP/EN, statuses, gravestones, bonus Essence scores, `actionLog`, and UI Combat Log entries; cleared on `End Turn`).
+   - Updated the HUD button to **`Undo (Z)`** (with live step count `Undo (Z) · N`, supporting `Z` / `Ctrl+Z`, while keeping `Esc` strictly for canceling armed skills or clearing selection).
+

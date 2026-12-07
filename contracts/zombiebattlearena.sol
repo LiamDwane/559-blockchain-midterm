@@ -496,26 +496,26 @@ contract ZombieBattleArena is Ownable {
     pure
     returns (uint256[4] memory base, uint8 mov)
   {
+    // Normalized EN curve across all 3 classes: 85 + 3 * L (85 -> 142 base, Lv 1 min 79 >= 75)
+    base[3] = 85 + 3 * _L;
+
     if (_classId == 0) {
       // Scout
       base[0] = 52 + (5 * _L) / 2;
       base[1] = 11 + (4 * _L) / 5;
       base[2] = 5 + (2 * _L) / 5;
-      base[3] = 85 + 3 * _L;
       mov = 7;
     } else if (_classId == 1) {
       // Tank
       base[0] = 80 + (9 * _L) / 2;
       base[1] = 6 + (2 * _L) / 5;
       base[2] = 9 + (4 * _L) / 5;
-      base[3] = 82 + (5 * _L) / 2;
       mov = 5;
     } else {
-      // Support
-      base[0] = 66 + (7 * _L) / 2;
+      // Support (matches Scout HP & DEF survivability)
+      base[0] = 52 + (5 * _L) / 2;
       base[1] = 8 + (3 * _L) / 5;
-      base[2] = 7 + (3 * _L) / 5;
-      base[3] = 95 + (7 * _L) / 2;
+      base[2] = 5 + (2 * _L) / 5;
       mov = 5;
     }
   }

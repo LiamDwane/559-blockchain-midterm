@@ -25,24 +25,22 @@ function jsGetZombieStats(dnaStr, level) {
   const { classId, traitId } = jsGetZombieBuild(dnaStr);
   const L = level === 0 ? 0 : (level > 20 ? 19 : level - 1);
 
-  let baseHp, baseAtk, baseDef, baseEn, mov;
+  let baseHp, baseAtk, baseDef, mov;
+  const baseEn = 85 + 3 * L;
   if (classId === 0) {
     baseHp = 52 + Math.floor((5 * L) / 2);
     baseAtk = 11 + Math.floor((4 * L) / 5);
     baseDef = 5 + Math.floor((2 * L) / 5);
-    baseEn = 85 + 3 * L;
     mov = 7;
   } else if (classId === 1) {
     baseHp = 80 + Math.floor((9 * L) / 2);
     baseAtk = 6 + Math.floor((2 * L) / 5);
     baseDef = 9 + Math.floor((4 * L) / 5);
-    baseEn = 82 + Math.floor((5 * L) / 2);
     mov = 5;
   } else {
-    baseHp = 66 + Math.floor((7 * L) / 2);
+    baseHp = 52 + Math.floor((5 * L) / 2);
     baseAtk = 8 + Math.floor((3 * L) / 5);
-    baseDef = 7 + Math.floor((3 * L) / 5);
-    baseEn = 95 + Math.floor((7 * L) / 2);
+    baseDef = 5 + Math.floor((2 * L) / 5);
     mov = 5;
   }
 
